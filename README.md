@@ -91,6 +91,8 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 🪦 **Graveyard: Qwen 3.5 0.8B** (`qwen3.5:0.8b`). Every audit uncovered critical problems with its import statements. Every fix uncovered new critical problems with its import statements.
 
 🪦 **Graveyard: SmolLM2 360M** (`smollm2:360m`). Refused to write HTML. Its JavaScript imported 16 modules (most of which don't exist), placed one box, then wrote the same zoom handler 19 times. No giraffe was harmed, because none was made.
+
+🪦 **Graveyard: OLMo 3.1 32B Instruct** (`olmo-3.1-32b-instruct-q4_k_m.gguf`). Opened with "I can't create or run animations directly." Two audits later it had fixed its imports, its scoping and its single-file problem, and stayed loyal to the OrbitControls that weren't there.
 <!-- gallery:end -->
 
 ## Contributing

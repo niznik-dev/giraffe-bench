@@ -477,6 +477,12 @@
       "label": "SmolLM2 360M",
       "tag": "smollm2:360m",
       "epitaph": "Refused to write HTML. Its JavaScript imported 16 modules (most of which don't exist), placed one box, then wrote the same zoom handler 19 times. No giraffe was harmed, because none was made."
+    },
+    {
+      "slug": "olmo-3-1-32b-instruct-q4km",
+      "label": "OLMo 3.1 32B Instruct",
+      "tag": "olmo-3.1-32b-instruct-q4_k_m.gguf",
+      "epitaph": "Opened with \"I can't create or run animations directly.\" Two audits later it had fixed its imports, its scoping and its single-file problem, and stayed loyal to the OrbitControls that weren't there."
     }
   ],
   "podiums": [
