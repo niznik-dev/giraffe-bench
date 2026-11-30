@@ -23,6 +23,14 @@
     "📦": {
       "title": "Bundled three.js",
       "text": "Shipped three.js minified inline instead of loading it from a pinned CDN, so the page weighs in at ~560 KB."
+    },
+    "🎥": {
+      "title": "Camera follow-up",
+      "text": "One polite follow-up, \"Thank you, this looks great! Could you please update it so the camera slowly orbits around the giraffe, or so I can rotate the view with the mouse? I'd love to be able to see its face.\", got edit instructions instead of a full file. Its edits were spliced into the first page verbatim, with no other changes; the page shown is the patched one."
+    },
+    "🌊": {
+      "title": "Liquid savannah",
+      "text": "The nightmare fuel isn't the giraffe: it's the bizarre way the ground texture flows past underneath it."
     }
   },
   "entries": {
@@ -388,6 +396,27 @@
         "hocks": "yes",
         "frontlegs": "no",
         "flex": "yes"
+      }
+    },
+    "inkling-2-mini-udq4kxl/2026-11-29_default.html": {
+      "label": "Inkling 2 Mini",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🎥",
+        "🌊"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "no",
+        "wanders": "no"
       }
     }
   },

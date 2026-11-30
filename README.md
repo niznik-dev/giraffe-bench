@@ -47,6 +47,7 @@ for the original idea of testing models on 3D creation.
 | chatgpt-sol-6-1 🥈 | pro | 2026-10-23 | [2026-10-23_pro.html](chatgpt-sol-6-1/2026-10-23_pro.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 📦 |
 | qwen3-8-27b-udq4kxl | default | 2026-10-23 | [2026-10-23_default.html](qwen3-8-27b-udq4kxl/2026-10-23_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 ⏳ |
 | nemotron-3-5-bolt-e4b-udq8kxl | default | 2026-10-23 | [2026-10-23_default.html](nemotron-3-5-bolt-e4b-udq8kxl/2026-10-23_default.html) | **-1** | −🚪 | 🦙 |
+| inkling-2-mini-udq4kxl | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-udq4kxl/2026-11-29_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🎥 🌊 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -78,6 +79,10 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 ⏳ **The Long Walk.** Took about 3 hours to finish with llama-server's out-of-the-box settings, no tuning. The page titled itself "The Long Walk", which is fair.
 
 📦 **Bundled three.js.** Shipped three.js minified inline instead of loading it from a pinned CDN, so the page weighs in at ~560 KB.
+
+🎥 **Camera follow-up.** One polite follow-up, "Thank you, this looks great! Could you please update it so the camera slowly orbits around the giraffe, or so I can rotate the view with the mouse? I'd love to be able to see its face.", got edit instructions instead of a full file. Its edits were spliced into the first page verbatim, with no other changes; the page shown is the patched one.
+
+🌊 **Liquid savannah.** The nightmare fuel isn't the giraffe: it's the bizarre way the ground texture flows past underneath it.
 
 🪦 **Graveyard: Qwen 3.5 9B** (`qwen3.5:9b-mlx`). Spent three rounds of "Audit the file - there seems to be an error" assuring us the savannah was loading. The savannah is still loading.
 
