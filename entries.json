@@ -14,7 +14,7 @@
     },
     "🦙": {
       "title": "llama-server run",
-      "text": "Same MacBook Pro (Apple M2 Pro, 32 GB), but Cherry Studio → llama.cpp's llama-server instead of Ollama, loading an Unsloth UD GGUF (quant in the folder name). Effort is Cherry's thinking setting."
+      "text": "Same MacBook Pro (Apple M2 Pro, 32 GB), but llama.cpp's llama-server instead of Ollama, reached through Cherry Studio (no extra system prompt) or a direct API call, loading a GGUF (quant in the folder name). Effort is Cherry's thinking setting, or the model's default for direct calls."
     },
     "⏳": {
       "title": "The Long Walk",
@@ -415,6 +415,25 @@
         "savannah": "yes",
         "nightmare": "yes",
         "frontlegs": "yes",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "inkling-2-mini-q4km/2026-11-29_default.html": {
+      "label": "Inkling 2 Mini",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
         "ghost": "no",
         "wanders": "no"
       }
