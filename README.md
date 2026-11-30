@@ -49,6 +49,7 @@ for the original idea of testing models on 3D creation.
 | nemotron-3-5-bolt-e4b-udq8kxl | default | 2026-10-23 | [2026-10-23_default.html](nemotron-3-5-bolt-e4b-udq8kxl/2026-10-23_default.html) | **-1** | −🚪 | 🦙 |
 | inkling-2-mini-udq4kxl | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-udq4kxl/2026-11-29_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🎥 🌊 |
 | inkling-2-mini-q4km | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-q4km/2026-11-29_default.html) | **+4** | +🦵🚶🦒🌅 | 🦙 |
+| nemotron-3-5-bolt-74b-a9b-24gb | default | 2026-11-29 | [2026-11-29_default.html](nemotron-3-5-bolt-74b-a9b-24gb/2026-11-29_default.html) | **-1** | +🦵 −😱👻 | 🦙 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
