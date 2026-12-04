@@ -31,6 +31,10 @@
     "🌊": {
       "title": "Liquid savannah",
       "text": "The nightmare fuel isn't the giraffe: it's the bizarre way the ground texture flows past underneath it."
+    },
+    "🤨": {
+      "title": "Generous hocks",
+      "text": "The hind hocks seem correct but aren't perfect. 🦴 was awarded on the benefit of the doubt, so this is a questionable +6."
     }
   },
   "entries": {
@@ -468,6 +472,26 @@
         "walks": "yes",
         "flex": "yes",
         "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "qwen4-35b-a3b-udiq4xs/2026-12-04_xhigh.html": {
+      "label": "Qwen4 35B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🤨"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
         "giraffe": "yes",
         "savannah": "yes",
         "nightmare": "no",
