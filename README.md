@@ -58,6 +58,7 @@ for the original idea of testing models on 3D creation.
 | inkling-2-mini-udq8kxl | default | 2026-12-11 | [2026-12-11_default.html](inkling-2-mini-udq8kxl/2026-12-11_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🙈 |
 | qwen3-8-27b-q80 | default | 2026-12-11 | [2026-12-11_default.html](qwen3-8-27b-q80/2026-12-11_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | muse-glimmer-30b-q80 | default | 2026-12-11 | [2026-12-11_default.html](muse-glimmer-30b-q80/2026-12-11_default.html) | **+0** | +🦵🚶 −😱👻 | 🦙 🗿 |
+| gemma4-31b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-31b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🌅 | 🦙 🔧 🕺 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -111,6 +112,8 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 🙈 **Blind spot.** No eyes, which you'd only notice from the front, and the page's follow camera never goes there. The model seems to have planned for this.
 
 🗿 **Totem pole.** Looks more like a totem in a boreal forest.
+
+🕺 **Moonwalk.** The legs swing, but the giraffe glides across the ground like it's moonwalking. Walks, technically.
 
 🪦 **Graveyard: Qwen 3.5 9B** (`qwen3.5:9b-mlx`). Spent three rounds of "Audit the file - there seems to be an error" assuring us the savannah was loading. The savannah is still loading.
 
