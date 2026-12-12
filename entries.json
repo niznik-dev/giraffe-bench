@@ -47,6 +47,10 @@
     "🙈": {
       "title": "Blind spot",
       "text": "No eyes, which you'd only notice from the front, and the page's follow camera never goes there. The model seems to have planned for this."
+    },
+    "🗿": {
+      "title": "Totem pole",
+      "text": "Looks more like a totem in a boreal forest."
     }
   },
   "entries": {
@@ -618,6 +622,26 @@
         "nightmare": "no",
         "frontlegs": "no",
         "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "muse-glimmer-30b-q80/2026-12-11_default.html": {
+      "label": "Muse Glimmer 30B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🗿"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "no",
+        "savannah": "no",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "yes",
         "wanders": "no"
       }
     }

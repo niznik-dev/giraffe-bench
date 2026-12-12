@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Giraffe Savannah Walk</title>
+<style>
+  body { margin:0; overflow:hidden; background:#87CEEB; }
+  canvas { display:block; }
+  #info {
+    position:absolute; top:10px; left:10px; color:#fff;
+    font-family:system-ui, sans-serif; background:rgba(0,0,0,0.4);
+    padding:8px 12px; border-radius:8px;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="info">Giraffe walking savannah - drag to orbit</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB);
+scene.fog = new THREE.FogExp2(0x87CEEB, 0.002);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 1000);
+camera.position.set(0, 6, 18);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0,3,0);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.position.set(10, 20, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500,500),
+  new THREE.MeshLambertMaterial({ color:0xD2B48C })
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Trees
+const treeMatTrunk = new THREE.MeshLambertMaterial({ color:0x8B5A2B });
+const treeMatCanopy = new THREE.MeshLambertMaterial({ color:0x3B7A3B });
+function createTree(x,z){
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.6,6), treeMatTrunk);
+  trunk.position.y = 0.8;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.9,1.4,8), treeMatCanopy);
+  canopy.position.y = 2.0;
+  canopy.castShadow = true;
+  g.add(canopy);
+  g.position.set(x,0,z);
+  return g;
+}
+for(let i=0;i<35;i++){
+  const t = createTree((Math.random()-0.5)*200, (Math.random()-0.5)*200);
+  scene.add(t);
+}
+
+// Giraffe
+const giraffeMat = new THREE.MeshLambertMaterial({ color:0xE8C07A });
+const darkMat = new THREE.MeshLambertMaterial({ color:0x5C3A21 });
+
+function createGiraffe(){
+  const g = new THREE.Group();
+
+  // Body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.6,1.0,1.6), giraffeMat);
+  body.position.y = 2.0;
+  body.castShadow = true;
+  g.add(body);
+
+  // Neck
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.32,2.6,8), giraffeMat);
+  neck.position.y = 4.1;
+  neck.castShadow = true;
+  g.add(neck);
+
+  // Head
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.8), giraffeMat);
+  head.position.y = 6.4;
+  head.castShadow = true;
+  g.add(head);
+
+  // Spots
+  for(let i=0;i<12;i++){
+    const spot = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,0.1), darkMat);
+    spot.position.set((Math.random()-0.5)*1.2, 2+Math.random()*0.5, (Math.random()-0.5)*1.2);
+    body.add(spot);
+  }
+
+  // Legs
+  const legs = [];
+  function leg(x,z){
+    const hip = new THREE.Object3D();
+    hip.position.set(x, 1.5, z);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.18,2,8), darkMat);
+    mesh.position.y = -1;
+    mesh.castShadow = true;
+    hip.add(mesh);
+    g.add(hip);
+    legs.push(hip);
+  }
+  leg( 0.7,  0.6);
+  leg(-0.7,  0.6);
+  leg( 0.7, -0.6);
+  leg(-0.7, -0.6);
+
+  g.userData.legs = legs;
+  g.userData.baseY = 0;
+  return g;
+}
+
+const giraffe = createGiraffe();
+giraffe.position.set(0,0,80);
+scene.add(giraffe);
+
+const clock = new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const speed = 0.04;
+
+  // Walk forward
+  giraffe.position.z -= speed;
+  if(giraffe.position.z < -120) giraffe.position.z = 120;
+
+  // Walk cycle
+  const legs = giraffe.userData.legs;
+  legs.forEach((hip,i)=>{
+    const phase = i%2===0 ? 0 : Math.PI;
+    hip.rotation.x = Math.sin(t*6 + phase) * 0.45;
+  });
+
+  // Bob
+  giraffe.position.y = Math.sin(t*2)*0.05;
+
+  // Neck sway
+  giraffe.children[1].rotation.z = Math.sin(t*1.5)*0.05;
+
+  // Camera follow
+  const targetPos = giraffe.position.clone();
+  targetPos.y += 4;
+  targetPos.z += 12;
+  camera.position.lerp(targetPos, 0.05);
+  controls.target.lerp(giraffe.position.clone().add(new THREE.Vector3(0,2,0)), 0.1);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
