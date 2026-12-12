@@ -36,22 +36,22 @@ for the original idea of testing models on 3D creation.
 | gemini-4-argon | high | 2026-10-22 | [2026-10-22_high.html](gemini-4-argon/2026-10-22_high.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
 | gemini-3-5-flash-lite | medium | 2026-10-22 | [2026-10-22_medium.html](gemini-3-5-flash-lite/2026-10-22_medium.html) | **-1** | +🦵 −😱👻 |  |
 | gemini-3-8-flash | medium | 2026-10-22 | [2026-10-22_medium.html](gemini-3-8-flash/2026-10-22_medium.html) | **+3** | +🦵🤸🦴🦒🌅 −😱🔄 |  |
-| nemotron-3-5-lightning-30b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](nemotron-3-5-lightning-30b-nvfp4/2026-10-22_default.html) | **-2** | −😱👻 | 💻 🔧 |
-| muse-glimmer-30b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](muse-glimmer-30b-nvfp4/2026-10-22_default.html) | **-1** | +🦵🚶 −😱👻🚪 | 💻 |
-| gemma4-12b-q4km | default | 2026-10-22 | [2026-10-22_default.html](gemma4-12b-q4km/2026-10-22_default.html) | **-1** | +🦵 −😱🚪 | 💻 |
-| qwen3-8-27b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](qwen3-8-27b-nvfp4/2026-10-22_default.html) | **+0** | +🦵🦒 −😱👻 | 💻 |
-| ornith-1-5-9b-q4km | default | 2026-10-22 | [2026-10-22_default.html](ornith-1-5-9b-q4km/2026-10-22_default.html) | **+1** | +🦵🦒🌅 −😱👻 | 💻 |
+| nemotron-3-5-lightning-30b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](nemotron-3-5-lightning-30b-nvfp4/2026-10-22_default.html) | **-2** | −😱👻 | 💻 🔧 🦕 |
+| muse-glimmer-30b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](muse-glimmer-30b-nvfp4/2026-10-22_default.html) | **-1** | +🦵🚶 −😱👻🚪 | 💻 🦕 |
+| gemma4-12b-q4km | default | 2026-10-22 | [2026-10-22_default.html](gemma4-12b-q4km/2026-10-22_default.html) | **-1** | +🦵 −😱🚪 | 💻 🦕 |
+| qwen3-8-27b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](qwen3-8-27b-nvfp4/2026-10-22_default.html) | **+0** | +🦵🦒 −😱👻 | 💻 🦕 |
+| ornith-1-5-9b-q4km | default | 2026-10-22 | [2026-10-22_default.html](ornith-1-5-9b-q4km/2026-10-22_default.html) | **+1** | +🦵🦒🌅 −😱👻 | 💻 🦕 |
 | claude-sonnet-5-5 🥇 | max | 2026-10-23 | [2026-10-23_max.html](claude-sonnet-5-5/2026-10-23_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
 | claude-opus-5-5 <span title="Highest rank ever: 🥉 bronze (until 2026-10-23)">⭐</span> | max | 2026-10-23 | [2026-10-23_max.html](claude-opus-5-5/2026-10-23_max.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 |  |
 | claude-haiku-5-5 | max | 2026-10-23 | [2026-10-23_max.html](claude-haiku-5-5/2026-10-23_max.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
 | chatgpt-sol-6-1 🥈 | pro | 2026-10-23 | [2026-10-23_pro.html](chatgpt-sol-6-1/2026-10-23_pro.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 📦 |
-| qwen3-8-27b-udq4kxl | default | 2026-10-23 | [2026-10-23_default.html](qwen3-8-27b-udq4kxl/2026-10-23_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 ⏳ |
-| nemotron-3-5-bolt-e4b-udq8kxl | default | 2026-10-23 | [2026-10-23_default.html](nemotron-3-5-bolt-e4b-udq8kxl/2026-10-23_default.html) | **-1** | −🚪 | 🦙 |
-| inkling-2-mini-udq4kxl | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-udq4kxl/2026-11-29_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🎥 🌊 |
-| inkling-2-mini-q4km | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-q4km/2026-11-29_default.html) | **+4** | +🦵🚶🦒🌅 | 🦙 |
-| nemotron-3-5-bolt-74b-a9b-24gb | default | 2026-11-29 | [2026-11-29_default.html](nemotron-3-5-bolt-74b-a9b-24gb/2026-11-29_default.html) | **-1** | +🦵 −😱👻 | 🦙 |
-| qwen4-35b-a3b-udiq4xs | default | 2026-12-04 | [2026-12-04_default.html](qwen4-35b-a3b-udiq4xs/2026-12-04_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
-| qwen4-35b-a3b-udiq4xs | xhigh | 2026-12-04 | [2026-12-04_xhigh.html](qwen4-35b-a3b-udiq4xs/2026-12-04_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🦙 🤨 |
+| qwen3-8-27b-udq4kxl | default | 2026-10-23 | [2026-10-23_default.html](qwen3-8-27b-udq4kxl/2026-10-23_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 ⏳ 🦕 |
+| nemotron-3-5-bolt-e4b-udq8kxl | default | 2026-10-23 | [2026-10-23_default.html](nemotron-3-5-bolt-e4b-udq8kxl/2026-10-23_default.html) | **-1** | −🚪 | 🦙 🦕 |
+| inkling-2-mini-udq4kxl | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-udq4kxl/2026-11-29_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🎥 🌊 🦕 |
+| inkling-2-mini-q4km | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-q4km/2026-11-29_default.html) | **+4** | +🦵🚶🦒🌅 | 🦙 🦕 |
+| nemotron-3-5-bolt-74b-a9b-24gb | default | 2026-11-29 | [2026-11-29_default.html](nemotron-3-5-bolt-74b-a9b-24gb/2026-11-29_default.html) | **-1** | +🦵 −😱👻 | 🦙 🦕 |
+| qwen4-35b-a3b-udiq4xs | default | 2026-12-04 | [2026-12-04_default.html](qwen4-35b-a3b-udiq4xs/2026-12-04_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 🦕 |
+| qwen4-35b-a3b-udiq4xs | xhigh | 2026-12-04 | [2026-12-04_xhigh.html](qwen4-35b-a3b-udiq4xs/2026-12-04_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🦙 🤨 🦕 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -59,7 +59,7 @@ for the original idea of testing models on 3D creation.
 
 **Giraffe Points (GP)** = bonuses − penalties. Bonuses: 🦵 four legs · 🚶 actually walks · 🤸 legs flex · 🦴 proper hocks · 🦒 giraffe-shaped · 🌅 real savannah. Penalties: 😱 nightmare fuel · 🔄 backwards front legs · 👻 ghost giraffe · 🚪 wanders off.
 
-💻 **Local run.** MacBook Pro (Apple M2 Pro, 32 GB) through Cherry Studio → Ollama 0.40.4. Effort is Cherry's thinking setting; the level Ollama actually ran is a best guess from each model's default.
+💻 **Local run.** Through Cherry Studio → Ollama 0.40.4. Effort is Cherry's thinking setting; the level Ollama actually ran is a best guess from each model's default.
 
 | Model | Ollama tag | Likely thinking level |
 |-------|------------|-----------------------|
@@ -78,7 +78,17 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 |-------|------------|-----------------------|
 | nemotron-3-5-lightning-30b-nvfp4 | `nemotron-3.5-lightning:30b-mlx` | `true` (unverified) |
 
-🦙 **llama-server run.** Same MacBook Pro (Apple M2 Pro, 32 GB), but llama.cpp's llama-server instead of Ollama, reached through Cherry Studio (no extra system prompt) or a direct API call, loading a GGUF (quant in the folder name). Effort is Cherry's thinking setting, or the model's default for direct calls.
+🦙 **llama-server run.** llama.cpp's llama-server instead of Ollama, reached through Cherry Studio (no extra system prompt) or a direct API call (no system prompt, llama-server's default sampling), loading a GGUF (quant in the folder name). Effort is Cherry's thinking setting, or the model's default for direct calls.
+
+🦕 **Old laptop.** Ran on the previous laptop, a MacBook Pro with an Apple M2 Pro and 32 GB. Local giraffes without this flag ran on its replacement, a MacBook Pro with an Apple M5 Max and 64 GB.
+
+| Model | Ollama tag | Likely thinking level |
+|-------|------------|-----------------------|
+| nemotron-3-5-lightning-30b-nvfp4 | `nemotron-3.5-lightning:30b-mlx` | `true` (unverified) |
+| muse-glimmer-30b-nvfp4 | `muse-glimmer:30b-mlx` | `high` (unverified) |
+| gemma4-12b-q4km | `gemma4:12b` | `true` (unverified) |
+| qwen3-8-27b-nvfp4 | `qwen3.8:27b-mlx` | `medium` (unverified) |
+| ornith-1-5-9b-q4km | `ornith-1.5:9b` | `true` (unverified) |
 
 ⏳ **The Long Walk.** Took about 3 hours to finish with llama-server's out-of-the-box settings, no tuning. The page titled itself "The Long Walk", which is fair.
 
