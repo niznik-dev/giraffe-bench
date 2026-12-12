@@ -534,6 +534,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "qwen4-35b-a3b-udq8kxl/2026-12-11_default.html": {
+      "label": "Qwen4 35B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
