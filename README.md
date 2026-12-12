@@ -54,6 +54,7 @@ for the original idea of testing models on 3D creation.
 | qwen4-35b-a3b-udiq4xs | xhigh | 2026-12-04 | [2026-12-04_xhigh.html](qwen4-35b-a3b-udiq4xs/2026-12-04_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🦙 🤨 🦕 |
 | gemma4-12b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-12b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🦒🌅 −😱 | 🦙 |
 | qwen4-35b-a3b-udq8kxl | default | 2026-12-11 | [2026-12-11_default.html](qwen4-35b-a3b-udq8kxl/2026-12-11_default.html) | **+4** | +🦵🚶🦒🌅 | 🦙 |
+| nemotron-3-5-lightning-30b-q80 | default | 2026-12-11 | [2026-12-11_default.html](nemotron-3-5-lightning-30b-q80/2026-12-11_default.html) | **-2** | −😱👻 | 🦙 🔮 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -101,6 +102,8 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 🌊 **Liquid savannah.** The nightmare fuel isn't the giraffe: it's the bizarre way the ground texture flows past underneath it.
 
 🤨 **Generous hocks.** The hind hocks seem correct but aren't perfect. 🦴 was awarded on the benefit of the doubt, so this is a questionable +6.
+
+🔮 **Orb giraffe.** Basically a floating sphere, with a detached head-like object and legs hovering above the orb, among a few orb trees.
 
 🪦 **Graveyard: Qwen 3.5 9B** (`qwen3.5:9b-mlx`). Spent three rounds of "Audit the file - there seems to be an error" assuring us the savannah was loading. The savannah is still loading.
 

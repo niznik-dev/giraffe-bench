@@ -39,6 +39,10 @@
     "🤨": {
       "title": "Generous hocks",
       "text": "The hind hocks seem correct but aren't perfect. 🦴 was awarded on the benefit of the doubt, so this is a questionable +6."
+    },
+    "🔮": {
+      "title": "Orb giraffe",
+      "text": "Basically a floating sphere, with a detached head-like object and legs hovering above the orb, among a few orb trees."
     }
   },
   "entries": {
@@ -551,6 +555,26 @@
         "nightmare": "no",
         "frontlegs": "no",
         "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "nemotron-3-5-lightning-30b-q80/2026-12-11_default.html": {
+      "label": "Nemotron 3.5 Lightning 30B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🔮"
+      ],
+      "vibes": {
+        "legs": "no",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "no",
+        "savannah": "no",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "yes",
         "wanders": "no"
       }
     }
