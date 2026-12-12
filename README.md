@@ -56,6 +56,7 @@ for the original idea of testing models on 3D creation.
 | qwen4-35b-a3b-udq8kxl | default | 2026-12-11 | [2026-12-11_default.html](qwen4-35b-a3b-udq8kxl/2026-12-11_default.html) | **+4** | +🦵🚶🦒🌅 | 🦙 |
 | nemotron-3-5-lightning-30b-q80 | default | 2026-12-11 | [2026-12-11_default.html](nemotron-3-5-lightning-30b-q80/2026-12-11_default.html) | **-2** | −😱👻 | 🦙 🔮 |
 | inkling-2-mini-udq8kxl | default | 2026-12-11 | [2026-12-11_default.html](inkling-2-mini-udq8kxl/2026-12-11_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🙈 |
+| qwen3-8-27b-q80 | default | 2026-12-11 | [2026-12-11_default.html](qwen3-8-27b-q80/2026-12-11_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 

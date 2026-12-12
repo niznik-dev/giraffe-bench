@@ -601,6 +601,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "qwen3-8-27b-q80/2026-12-11_default.html": {
+      "label": "Qwen 3.8 27B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
