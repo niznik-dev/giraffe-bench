@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three.js Giraffe Walk</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; }
+        canvas { display: block; }
+        #instructions {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: sans-serif;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">Giraffe Walking in the Savannah</div>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- Scene Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); // Sky blue
+        scene.fog = new THREE.Fog(0x87CEEB, 20, 100);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(10, 5, 15);
+        camera.lookAt(0, 2, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        // --- Lights ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        sunLight.position.set(10, 20, 10);
+        sunLight.castShadow = true;
+        scene.add(sunLight);
+
+        // --- Environment ---
+        // Ground
+        const groundGeo = new THREE.PlaneGeometry(200, 200);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0xd2b48c }); // Sand color
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Trees (Acacias)
+        function createTree(x, z) {
+            const group = new THREE.Group();
+            
+            // Trunk
+            const trunkGeo = new THREE.CylinderGeometry(0.2, 0.4, 4);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033 });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 2;
+            trunk.castShadow = true;
+            group.add(trunk);
+
+            // Canopy (Flat top acacia style)
+            const canopyGeo = new THREE.SphereGeometry(2, 8, 8);
+            const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27 });
+            const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+            canopy.scale.set(1.5, 0.6, 1.5);
+            canopy.position.y = 4.5;
+            canopy.castShadow = true;
+            group.add(canopy);
+
+            group.position.set(x, 0, z);
+            scene.add(group);
+        }
+
+        for(let i = 0; i < 40; i++) {
+            createTree(Math.random() * 80 - 40, Math.random() * 80 - 40);
+        }
+
+        // --- The Giraffe ---
+        const giraffe = new THREE.Group();
+        
+        // Materials
+        const giraffeMat = new THREE.MeshStandardMaterial({ color: 0xFFA500 }); // Orange/Yellow
+        const spotMat = new THREE.MeshStandardMaterial({ color: 0x331a00 }); // Brown spots
+
+        // Body
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.8, 2.5), giraffeMat);
+        body.position.y = 3;
+        body.castShadow = true;
+        giraffe.add(body);
+
+        // Neck
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.5, 0.7), giraffeMat);
+        neck.position.set(0, 4.5, 1.2);
+        neck.rotation.x = -0.2;
+        neck.castShadow = true;
+        giraffe.add(neck);
+
+        // Head
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 1), giraffeMat);
+        head.position.set(0, 6.2, 1.7);
+        head.castShadow = true;
+        giraffe.add(head);
+
+        // Legs Group (to handle movement)
+        const createLeg = (x, z) => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.5), giraffeMat);
+            leg.position.set(x, 1.25, z);
+            leg.castShadow = true;
+            return leg;
+        };
+
+        const legFL = createLeg(0.4, 0.8); // Front Left
+        const legFR = createLeg(-0.4, 0.8); // Front Right
+        const legBL = createLeg(0.4, -0.8); // Back Left
+        const legBR = createLeg(-0.4, -0.8); // Back Right
+
+        giraffe.add(legFL, legFR, legBL, legBR);
+        scene.add(giraffe);
+
+        // --- Animation Logic ---
+        let clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            // 1. Move the giraffe forward
+            giraffe.position.z += 0.05;
+            if (giraffe.position.z > 30) giraffe.position.z = -30;
+
+            // 2. Walking Animation (Leg rotation)
+            // We use sine waves to swing the legs
+            const speed = 5;
+            const amplitude = 0.5;
+
+            legFL.rotation.x = Math.sin(t * speed) * amplitude;
+            legFR.rotation.x = Math.sin(t * speed + Math.PI) * amplitude;
+            legBL.rotation.x = Math.sin(t * speed + Math.PI) * amplitude;
+            legBR.rotation.x = Math.sin(t * speed) * amplitude;
+
+            // 3. Body Bobbing
+            body.position.y = 3 + Math.sin(t * speed) * 0.1;
+            neck.position.y = 4.5 + Math.sin(t * speed) * 0.1;
+            head.position.y = 6.2 + Math.sin(t * speed) * 0.1;
+
+            // 4. Camera follow (slight)
+            camera.position.z = giraffe.position.z + 15;
+            camera.position.x = giraffe.position.x + 10;
+            camera.lookAt(giraffe.position.x, 3, giraffe.position.z);
+
+            renderer.render(scene, camera);
+        }
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

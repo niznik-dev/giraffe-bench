@@ -2,7 +2,7 @@
   "flags": {
     "💻": {
       "title": "Local run",
-      "text": "MacBook Pro (Apple M2 Pro, 32 GB) through Cherry Studio → Ollama 0.40.4. Effort is Cherry's thinking setting; the level Ollama actually ran is a best guess from each model's default."
+      "text": "Through Cherry Studio → Ollama 0.40.4. Effort is Cherry's thinking setting; the level Ollama actually ran is a best guess from each model's default."
     },
     "😵‍💫": {
       "title": "ChatGPT detour",
@@ -14,7 +14,11 @@
     },
     "🦙": {
       "title": "llama-server run",
-      "text": "Same MacBook Pro (Apple M2 Pro, 32 GB), but llama.cpp's llama-server instead of Ollama, reached through Cherry Studio (no extra system prompt) or a direct API call, loading a GGUF (quant in the folder name). Effort is Cherry's thinking setting, or the model's default for direct calls."
+      "text": "llama.cpp's llama-server instead of Ollama, reached through Cherry Studio (no extra system prompt) or a direct API call (no system prompt, llama-server's default sampling), loading a GGUF (quant in the folder name). Effort is Cherry's thinking setting, or the model's default for direct calls."
+    },
+    "🦕": {
+      "title": "Old laptop",
+      "text": "Ran on the previous laptop, a MacBook Pro with an Apple M2 Pro and 32 GB. Local giraffes without this flag ran on its replacement, a MacBook Pro with an Apple M5 Max and 64 GB."
     },
     "⏳": {
       "title": "The Long Walk",
@@ -35,6 +39,26 @@
     "🤨": {
       "title": "Generous hocks",
       "text": "The hind hocks seem correct but aren't perfect. 🦴 was awarded on the benefit of the doubt, so this is a questionable +6."
+    },
+    "🔮": {
+      "title": "Orb giraffe",
+      "text": "Basically a floating sphere, with a detached head-like object and legs hovering above the orb, among a few orb trees."
+    },
+    "🙈": {
+      "title": "Blind spot",
+      "text": "No eyes, which you'd only notice from the front, and the page's follow camera never goes there. The model seems to have planned for this."
+    },
+    "🗿": {
+      "title": "Totem pole",
+      "text": "Looks more like a totem in a boreal forest."
+    },
+    "🕺": {
+      "title": "Moonwalk",
+      "text": "The legs swing, but the giraffe glides across the ground like it's moonwalking. Walks, technically."
+    },
+    "🔁": {
+      "title": "Respawn",
+      "text": "Wanders off-screen, then magically respawns in the background and does it again."
     }
   },
   "entries": {
@@ -129,7 +153,8 @@
       "where": "local",
       "flags": [
         "💻",
-        "🔧"
+        "🔧",
+        "🦕"
       ],
       "tag": "nemotron-3.5-lightning:30b-mlx",
       "thinking_guess": "true",
@@ -150,7 +175,8 @@
       "label": "Muse Glimmer 30B",
       "where": "local",
       "flags": [
-        "💻"
+        "💻",
+        "🦕"
       ],
       "tag": "muse-glimmer:30b-mlx",
       "thinking_guess": "high",
@@ -171,7 +197,8 @@
       "label": "Gemma 4 12B",
       "where": "local",
       "flags": [
-        "💻"
+        "💻",
+        "🦕"
       ],
       "tag": "gemma4:12b",
       "thinking_guess": "true",
@@ -192,7 +219,8 @@
       "label": "Qwen 3.8 27B",
       "where": "local",
       "flags": [
-        "💻"
+        "💻",
+        "🦕"
       ],
       "tag": "qwen3.8:27b-mlx",
       "thinking_guess": "medium",
@@ -213,7 +241,8 @@
       "label": "Ornith 1.5 9B",
       "where": "local",
       "flags": [
-        "💻"
+        "💻",
+        "🦕"
       ],
       "tag": "ornith-1.5:9b",
       "thinking_guess": "true",
@@ -299,7 +328,8 @@
       "where": "local",
       "flags": [
         "🦙",
-        "⏳"
+        "⏳",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
@@ -366,7 +396,8 @@
       "label": "Nemotron 3.5 Bolt E4B",
       "where": "local",
       "flags": [
-        "🦙"
+        "🦙",
+        "🦕"
       ],
       "vibes": {
         "legs": "no",
@@ -408,7 +439,8 @@
       "flags": [
         "🦙",
         "🎥",
-        "🌊"
+        "🌊",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
@@ -427,7 +459,8 @@
       "label": "Inkling 2 Mini",
       "where": "local",
       "flags": [
-        "🦙"
+        "🦙",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
@@ -446,7 +479,8 @@
       "label": "Nemotron 3.5 Bolt 74B",
       "where": "local",
       "flags": [
-        "🦙"
+        "🦙",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
@@ -465,7 +499,8 @@
       "label": "Qwen4 35B-A3B",
       "where": "local",
       "flags": [
-        "🦙"
+        "🦙",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
@@ -485,13 +520,191 @@
       "where": "local",
       "flags": [
         "🦙",
-        "🤨"
+        "🤨",
+        "🦕"
       ],
       "vibes": {
         "legs": "yes",
         "walks": "yes",
         "flex": "yes",
         "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "gemma4-12b-q80/2026-12-11_default.html": {
+      "label": "Gemma 4 12B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "qwen4-35b-a3b-udq8kxl/2026-12-11_default.html": {
+      "label": "Qwen4 35B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "nemotron-3-5-lightning-30b-q80/2026-12-11_default.html": {
+      "label": "Nemotron 3.5 Lightning 30B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🔮"
+      ],
+      "vibes": {
+        "legs": "no",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "no",
+        "savannah": "no",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "yes",
+        "wanders": "no"
+      }
+    },
+    "inkling-2-mini-udq8kxl/2026-12-11_default.html": {
+      "label": "Inkling 2 Mini",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🙈"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "qwen3-8-27b-q80/2026-12-11_default.html": {
+      "label": "Qwen 3.8 27B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "muse-glimmer-30b-q80/2026-12-11_default.html": {
+      "label": "Muse Glimmer 30B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🗿"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "no",
+        "savannah": "no",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "yes",
+        "wanders": "no"
+      }
+    },
+    "gemma4-31b-q80/2026-12-11_default.html": {
+      "label": "Gemma 4 31B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🔧",
+        "🕺"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "no",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "gemma4-26b-a4b-q80/2026-12-11_default.html": {
+      "label": "Gemma 4 26B-A4B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🔁"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "yes"
+      }
+    },
+    "qwen4-35b-a3b-udq8kxl/2026-12-11_xhigh.html": {
+      "label": "Qwen4 35B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
         "giraffe": "yes",
         "savannah": "yes",
         "nightmare": "no",
