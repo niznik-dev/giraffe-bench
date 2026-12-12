@@ -43,6 +43,10 @@
     "🔮": {
       "title": "Orb giraffe",
       "text": "Basically a floating sphere, with a detached head-like object and legs hovering above the orb, among a few orb trees."
+    },
+    "🙈": {
+      "title": "Blind spot",
+      "text": "No eyes, which you'd only notice from the front, and the page's follow camera never goes there. The model seems to have planned for this."
     }
   },
   "entries": {
@@ -575,6 +579,26 @@
         "nightmare": "yes",
         "frontlegs": "no",
         "ghost": "yes",
+        "wanders": "no"
+      }
+    },
+    "inkling-2-mini-udq8kxl/2026-12-11_default.html": {
+      "label": "Inkling 2 Mini",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🙈"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "no",
         "wanders": "no"
       }
     }
