@@ -60,6 +60,7 @@ for the original idea of testing models on 3D creation.
 | muse-glimmer-30b-q80 | default | 2026-12-11 | [2026-12-11_default.html](muse-glimmer-30b-q80/2026-12-11_default.html) | **+0** | +🦵🚶 −😱👻 | 🦙 🗿 |
 | gemma4-31b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-31b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🌅 | 🦙 🔧 🕺 |
 | gemma4-26b-a4b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-26b-a4b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🦒🌅 −🚪 | 🦙 🔁 |
+| qwen4-35b-a3b-udq8kxl | xhigh | 2026-12-11 | [2026-12-11_xhigh.html](qwen4-35b-a3b-udq8kxl/2026-12-11_xhigh.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
