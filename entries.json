@@ -55,6 +55,10 @@
     "🕺": {
       "title": "Moonwalk",
       "text": "The legs swing, but the giraffe glides across the ground like it's moonwalking. Walks, technically."
+    },
+    "🔁": {
+      "title": "Respawn",
+      "text": "Wanders off-screen, then magically respawns in the background and does it again."
     }
   },
   "entries": {
@@ -668,6 +672,26 @@
         "frontlegs": "no",
         "ghost": "no",
         "wanders": "no"
+      }
+    },
+    "gemma4-26b-a4b-q80/2026-12-11_default.html": {
+      "label": "Gemma 4 26B-A4B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🔁"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "yes"
       }
     }
   },
