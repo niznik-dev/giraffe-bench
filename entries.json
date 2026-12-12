@@ -515,6 +515,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "gemma4-12b-q80/2026-12-11_default.html": {
+      "label": "Gemma 4 12B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
