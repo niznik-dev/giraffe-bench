@@ -750,6 +750,38 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "claude-fable-5-2/2026-12-13_medium.html": {
+      "label": "Claude Fable 5.2",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "claude-fable-5-2/2026-12-13_max.html": {
+      "label": "Claude Fable 5.2",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
