@@ -750,6 +750,38 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "claude-fable-5-2/2026-12-13_medium.html": {
+      "label": "Claude Fable 5.2",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "claude-fable-5-2/2026-12-13_max.html": {
+      "label": "Claude Fable 5.2",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
@@ -797,6 +829,12 @@
       "gold": "claude-sonnet-5-5/2026-10-23_max.html",
       "silver": "chatgpt-sol-6-1/2026-10-23_pro.html",
       "bronze": "chatgpt-sol-6-1/2026-10-22_xhigh.html"
+    },
+    {
+      "since": "2026-12-13T22:52:31-05:00",
+      "gold": "claude-fable-5-2/2026-12-13_max.html",
+      "silver": "claude-fable-5-2/2026-12-13_medium.html",
+      "bronze": "claude-sonnet-5-5/2026-10-23_max.html"
     }
   ]
 }
