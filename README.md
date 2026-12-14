@@ -30,7 +30,7 @@ for the original idea of testing models on 3D creation.
 | claude-opus-5-5 <span title="Highest rank ever: 🥉 bronze (until 2026-10-23)">⭐</span> | medium | 2026-10-22 | [2026-10-22_medium.html](claude-opus-5-5/2026-10-22_medium.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
 | claude-sonnet-5-5 <span title="Highest rank ever: 🥈 silver (until 2026-10-23)">⭐</span> | medium | 2026-10-22 | [2026-10-22_medium.html](claude-sonnet-5-5/2026-10-22_medium.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
 | claude-haiku-5-5 | medium | 2026-10-22 | [2026-10-22_medium.html](claude-haiku-5-5/2026-10-22_medium.html) | **+4** | +🦵🚶🤸🦴🌅 −🔄 |  |
-| chatgpt-sol-6-1 🥉 <span title="Highest rank ever: 🥇 gold (until 2026-10-23)">⭐</span> | xhigh | 2026-10-22 | [2026-10-22_xhigh.html](chatgpt-sol-6-1/2026-10-22_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 |
+| chatgpt-sol-6-1 <span title="Highest rank ever: 🥇 gold (until 2026-10-23)">⭐</span> | xhigh | 2026-10-22 | [2026-10-22_xhigh.html](chatgpt-sol-6-1/2026-10-22_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 |
 | chatgpt-sol-6-1 | medium | 2026-10-22 | [2026-10-22_medium.html](chatgpt-sol-6-1/2026-10-22_medium.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −🔄👻 | 😵‍💫 |
 | gemini-4-argon | medium | 2026-10-22 | [2026-10-22_medium.html](gemini-4-argon/2026-10-22_medium.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −🔄 |  |
 | gemini-4-argon | high | 2026-10-22 | [2026-10-22_high.html](gemini-4-argon/2026-10-22_high.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
@@ -41,10 +41,10 @@ for the original idea of testing models on 3D creation.
 | gemma4-12b-q4km | default | 2026-10-22 | [2026-10-22_default.html](gemma4-12b-q4km/2026-10-22_default.html) | **-1** | +🦵 −😱🚪 | 💻 🦕 |
 | qwen3-8-27b-nvfp4 | default | 2026-10-22 | [2026-10-22_default.html](qwen3-8-27b-nvfp4/2026-10-22_default.html) | **+0** | +🦵🦒 −😱👻 | 💻 🦕 |
 | ornith-1-5-9b-q4km | default | 2026-10-22 | [2026-10-22_default.html](ornith-1-5-9b-q4km/2026-10-22_default.html) | **+1** | +🦵🦒🌅 −😱👻 | 💻 🦕 |
-| claude-sonnet-5-5 🥇 | max | 2026-10-23 | [2026-10-23_max.html](claude-sonnet-5-5/2026-10-23_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
+| claude-sonnet-5-5 🥉 <span title="Highest rank ever: 🥇 gold (until 2026-12-13)">⭐</span> | max | 2026-10-23 | [2026-10-23_max.html](claude-sonnet-5-5/2026-10-23_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
 | claude-opus-5-5 <span title="Highest rank ever: 🥉 bronze (until 2026-10-23)">⭐</span> | max | 2026-10-23 | [2026-10-23_max.html](claude-opus-5-5/2026-10-23_max.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 |  |
 | claude-haiku-5-5 | max | 2026-10-23 | [2026-10-23_max.html](claude-haiku-5-5/2026-10-23_max.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
-| chatgpt-sol-6-1 🥈 | pro | 2026-10-23 | [2026-10-23_pro.html](chatgpt-sol-6-1/2026-10-23_pro.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 📦 |
+| chatgpt-sol-6-1 <span title="Highest rank ever: 🥈 silver (until 2026-12-13)">⭐</span> | pro | 2026-10-23 | [2026-10-23_pro.html](chatgpt-sol-6-1/2026-10-23_pro.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 😵‍💫 📦 |
 | qwen3-8-27b-udq4kxl | default | 2026-10-23 | [2026-10-23_default.html](qwen3-8-27b-udq4kxl/2026-10-23_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 ⏳ 🦕 |
 | nemotron-3-5-bolt-e4b-udq8kxl | default | 2026-10-23 | [2026-10-23_default.html](nemotron-3-5-bolt-e4b-udq8kxl/2026-10-23_default.html) | **-1** | −🚪 | 🦙 🦕 |
 | inkling-2-mini-udq4kxl | default | 2026-11-29 | [2026-11-29_default.html](inkling-2-mini-udq4kxl/2026-11-29_default.html) | **+4** | +🦵🚶🤸🦴🦒🌅 −😱🔄 | 🦙 🎥 🌊 🦕 |
@@ -63,12 +63,12 @@ for the original idea of testing models on 3D creation.
 | qwen4-35b-a3b-udq8kxl | xhigh | 2026-12-11 | [2026-12-11_xhigh.html](qwen4-35b-a3b-udq8kxl/2026-12-11_xhigh.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | qwen4-35b-a3b-udq6kxl | xhigh | 2026-12-12 | [2026-12-12_xhigh.html](qwen4-35b-a3b-udq6kxl/2026-12-12_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🦙 |
 | qwen3-8-27b-udq6kxl | default | 2026-12-12 | [2026-12-12_default.html](qwen3-8-27b-udq6kxl/2026-12-12_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
-| claude-fable-5-2 | medium | 2026-12-13 | [2026-12-13_medium.html](claude-fable-5-2/2026-12-13_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
-| claude-fable-5-2 | max | 2026-12-13 | [2026-12-13_max.html](claude-fable-5-2/2026-12-13_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
+| claude-fable-5-2 🥈 | medium | 2026-12-13 | [2026-12-13_medium.html](claude-fable-5-2/2026-12-13_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
+| claude-fable-5-2 🥇 | max | 2026-12-13 | [2026-12-13_max.html](claude-fable-5-2/2026-12-13_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
-🏛️ **Hall of former glory:** claude-opus-5-5 medium (🥉 → —, 2026-10-23) · claude-sonnet-5-5 medium (🥈 → —, 2026-10-23) · chatgpt-sol-6-1 xhigh (🥇 → 🥉, 2026-10-23) · claude-opus-5-5 max (🥉 → —, 2026-10-23).
+🏛️ **Hall of former glory:** claude-opus-5-5 medium (🥉 → —, 2026-10-23) · claude-sonnet-5-5 medium (🥈 → —, 2026-10-23) · chatgpt-sol-6-1 xhigh (🥇 → —, 2026-10-23) · claude-sonnet-5-5 max (🥇 → 🥉, 2026-12-13) · claude-opus-5-5 max (🥉 → —, 2026-10-23) · chatgpt-sol-6-1 pro (🥈 → —, 2026-12-13).
 
 **Giraffe Points (GP)** = bonuses − penalties. Bonuses: 🦵 four legs · 🚶 actually walks · 🤸 legs flex · 🦴 proper hocks · 🦒 giraffe-shaped · 🌅 real savannah. Penalties: 😱 nightmare fuel · 🔄 backwards front legs · 👻 ghost giraffe · 🚪 wanders off.
 
