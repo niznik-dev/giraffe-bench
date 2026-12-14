@@ -61,6 +61,7 @@ for the original idea of testing models on 3D creation.
 | gemma4-31b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-31b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🌅 | 🦙 🔧 🕺 |
 | gemma4-26b-a4b-q80 | default | 2026-12-11 | [2026-12-11_default.html](gemma4-26b-a4b-q80/2026-12-11_default.html) | **+3** | +🦵🚶🦒🌅 −🚪 | 🦙 🔁 |
 | qwen4-35b-a3b-udq8kxl | xhigh | 2026-12-11 | [2026-12-11_xhigh.html](qwen4-35b-a3b-udq8kxl/2026-12-11_xhigh.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
+| qwen4-35b-a3b-udq6kxl | default | 2026-12-12 | [2026-12-12_default.html](qwen4-35b-a3b-udq6kxl/2026-12-12_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | qwen4-35b-a3b-udq6kxl | xhigh | 2026-12-12 | [2026-12-12_xhigh.html](qwen4-35b-a3b-udq6kxl/2026-12-12_xhigh.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🦙 |
 | qwen3-8-27b-udq6kxl | default | 2026-12-12 | [2026-12-12_default.html](qwen3-8-27b-udq6kxl/2026-12-12_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | claude-fable-5-2 🥈 | medium | 2026-12-13 | [2026-12-13_medium.html](claude-fable-5-2/2026-12-13_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
