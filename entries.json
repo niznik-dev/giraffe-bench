@@ -713,6 +713,25 @@
         "wanders": "no"
       }
     },
+    "qwen4-35b-a3b-udq6kxl/2026-12-12_default.html": {
+      "label": "Qwen4 35B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
     "qwen4-35b-a3b-udq6kxl/2026-12-12_xhigh.html": {
       "label": "Qwen4 35B-A3B",
       "where": "local",
