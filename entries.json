@@ -920,6 +920,26 @@
         "ghost": "yes",
         "wanders": "no"
       }
+    },
+    "chatgpt-astra-6-3/2026-12-19_medium.html": {
+      "label": "ChatGPT Astra 6.3",
+      "where": "hosted",
+      "flags": [
+        "📦"
+      ],
+      "three": "r171",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
