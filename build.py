@@ -33,6 +33,12 @@ VIBE_KEYS = [v[0] for v in VIBES]
 MEDALS = {"gold": "🥇", "silver": "🥈", "bronze": "🥉"}
 MEDAL_RANK = {"gold": 3, "silver": 2, "bronze": 1, None: 0}
 WHIM = "Awarded entirely on the curator's whim, independent of Giraffe Points."
+EMPTY_JOKES = [
+    "No giraffes selected. This is, technically, the only run with zero leg errors.",
+    "You've sent the whole herd home. The savannah has never been so peaceful.",
+    "Nothing here but grass. Several models would still score this a +1 for savannah.",
+    "Zero giraffes: fewer than requested, but not the worst result on this page.",
+]
 JOKE_Q = "Should I really pick my LLM based on how well it builds a giraffe?"
 JOKE_AS = [
     "Absolutely not. Unless your codebase has hind legs, in which case: check the hocks. "
@@ -332,7 +338,7 @@ def card(e, flags, order):
     if e["wrapper"]:
         links.append(f'<a href="{esc(e["wrapper"])}" target="_blank" rel="noopener">🎁 as delivered</a>')
     return f"""
-      <article class="card{' ' + e['medal'] if e.get('medal') else ''}" data-medal="{MEDAL_RANK[e.get('medal')]}" data-order="{order}" data-gp="{'' if score is None else score}" data-size="{e['size_kb']}" data-name="{title}">
+      <article class="card{' ' + e['medal'] if e.get('medal') else ''}" data-medal="{MEDAL_RANK[e.get('medal')]}" data-order="{order}" data-gp="{'' if score is None else score}" data-size="{e['size_kb']}" data-name="{title}" data-where="{e['where']}">
         {stage}
         <div class="body">
           <h3>{title}{medal_html} <span class="flags">{flag_html}</span></h3>
@@ -432,6 +438,27 @@ SORT_SCRIPT = """
 """
 
 
+FILTER_SCRIPT = """
+// Hosted / local toggles; both start on. With both off, the empty savannah gets a joke.
+(() => {
+  const buttons = [...document.querySelectorAll('.filter button')];
+  const empty = document.querySelector('.empty-herd'), line = empty.querySelector('.empty-line');
+  const jokes = JSON.parse(document.getElementById('empty-jokes').textContent);
+  let turn = -1;
+  const on = b => b.getAttribute('aria-pressed') === 'true';
+  buttons.forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', String(!on(b)));
+    const show = new Set(buttons.filter(on).map(o => o.dataset.where));
+    document.querySelectorAll('.grid .card[data-where]').forEach(card => {
+      card.hidden = !show.has(card.dataset.where);
+      if (card.hidden) card.querySelector('.stop')?.click();
+    });
+    empty.hidden = show.size > 0;
+    if (!show.size) line.textContent = jokes[turn = (turn + 1) % jokes.length];
+  }));
+})();
+"""
+
 SCRIPT = """
 document.querySelectorAll('.stage[data-src]').forEach(stage => {
   const idle = stage.innerHTML;
@@ -506,7 +533,7 @@ def stars_shadow(n=70, seed=7):
 
 def egg_card(p):
     return f"""
-      <article class="card egg" data-egg>
+      <article class="card egg" data-egg data-where="local">
         <div class="stage nest"><span class="emoji">🥚</span><span>incubating…</span></div>
         <div class="body">
           <h3>{esc(p['label'])}</h3>
@@ -539,6 +566,7 @@ def render_index(flags, entries, pending, failed):
     cards = "".join(card(e, flags, i) for i, e in enumerate(cursed))
     models = len({e["slug"] for e in entries})
     faq_json = json.dumps(JOKE_AS).replace("</", "<\\/")  # safe inside <script>
+    empty_json = json.dumps(EMPTY_JOKES).replace("</", "<\\/")
     legend = "".join(
         f'<li><span class="flag">{f}</span> <b>{esc(v["title"])}.</b> {esc(v["text"])}</li>' for f, v in flags.items()
     )
@@ -610,12 +638,17 @@ h1 a.wiki:hover, .stats a.wiki:hover {{ transform: rotate(-12deg) scale(1.15); }
 .aside {{ color: var(--muted); font-size: .92rem; font-style: italic; }}
 h2.section {{ font-size: 1.8rem; margin: 8px 0 14px; }}
 .herd-head {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }}
-.sorter {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }}
+.herd-tools {{ display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 14px; }}
+.sorter, .filter {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }}
+.card[hidden], .empty-herd[hidden] {{ display: none; }}
+.empty-herd {{ text-align: center; padding: 56px 20px 64px; border: 2px dashed var(--line); border-radius: 18px; color: var(--muted); }}
+.empty-herd .emoji {{ display: block; font-size: 3rem; margin-bottom: 8px; }}
+.empty-herd .empty-line {{ font-weight: 700; font-size: 1.05rem; margin: 0; }}
 .sort-label {{ color: var(--muted); font-weight: 700; font-size: .9rem; }}
-.sorter button {{ font: 700 .88rem Nunito, sans-serif; color: var(--ink); background: var(--chip); border: 2px solid transparent;
+.sorter button, .filter button {{ font: 700 .88rem Nunito, sans-serif; color: var(--ink); background: var(--chip); border: 2px solid transparent;
   border-radius: 999px; padding: 4px 12px; cursor: pointer; }}
-.sorter button:hover {{ border-color: var(--line); }}
-.sorter button[aria-pressed="true"] {{ background: var(--accent); color: var(--accent-ink); }}
+.sorter button:hover, .filter button:hover {{ border-color: var(--line); }}
+.sorter button[aria-pressed="true"], .filter button[aria-pressed="true"] {{ background: var(--accent); color: var(--accent-ink); }}
 .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }}
 .card {{ background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
   display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }}
@@ -749,6 +782,12 @@ footer {{ border-top: 1px solid var(--line); margin-top: 40px; padding: 24px 0 4
 
   <div class="herd-head">
     <h2 class="section">The herd</h2>
+    <div class="herd-tools">
+    <div class="filter" role="group" aria-label="Show hosted or local giraffes">
+      <span class="sort-label">Show:</span>
+      <button type="button" data-where="hosted" aria-pressed="true">☁️ Hosted</button>
+      <button type="button" data-where="local" aria-pressed="true">💻 Local</button>
+    </div>
     <div class="sorter" role="group" aria-label="Sort the herd">
       <span class="sort-label">Sort:</span>
       <button type="button" data-sort="cursed" aria-pressed="true">😱 Most cursed</button>
@@ -756,9 +795,12 @@ footer {{ border-top: 1px solid var(--line); margin-top: 40px; padding: 24px 0 4
       <button type="button" data-sort="size" aria-pressed="false">📏 Size</button>
       <button type="button" data-sort="name" aria-pressed="false">🔤 Name</button>
     </div>
+    </div>
   </div>
   <div class="grid">{cards}{"".join(egg_card(p) for p in pending)}
   </div>
+  <div class="empty-herd" hidden><span class="emoji" aria-hidden="true">🌾</span><p class="empty-line" aria-live="polite"></p></div>
+  <script type="application/json" id="empty-jokes">{empty_json}</script>
   {graveyard}
 
   <ul class="legend">{legend}</ul>
@@ -774,7 +816,7 @@ footer {{ border-top: 1px solid var(--line); margin-top: 40px; padding: 24px 0 4
     <p>Pages are model output, shown as delivered and sandboxed. 🐙 <a href="{REPO_URL}">Source, naming rules &amp; how to add a giraffe</a></p>
   </div>
 </footer>
-<script>{THEME_SCRIPT}{WALKER_SCRIPT}{SORT_SCRIPT}{SCRIPT}
+<script>{THEME_SCRIPT}{WALKER_SCRIPT}{SORT_SCRIPT}{FILTER_SCRIPT}{SCRIPT}
 </script>
 </body>
 </html>
