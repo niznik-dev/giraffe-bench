@@ -59,6 +59,10 @@
     "🔁": {
       "title": "Respawn",
       "text": "Wanders off-screen, then magically respawns in the background and does it again."
+    },
+    "👯": {
+      "title": "Brought friends",
+      "text": "Asked for a giraffe, delivered a herd of three in assorted sizes. Scored on the lead giraffe."
     }
   },
   "entries": {
@@ -817,6 +821,26 @@
         "savannah": "yes",
         "nightmare": "yes",
         "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "muse-glimmer-1-5-30b-udq6kxl/2026-12-18_default.html": {
+      "label": "Muse Glimmer 1.5 30B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "👯"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "yes",
         "ghost": "no",
         "wanders": "no"
       }
