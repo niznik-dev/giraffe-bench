@@ -870,6 +870,13 @@
       "flags": [
         "🦙"
       ]
+    },
+    "nemochonk-nano-95b-a7b-udq8kxl/2026-12-19_default.html": {
+      "label": "NemoChonk Nano 95B-A7B Preview",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ]
     }
   },
   "pending": [],
