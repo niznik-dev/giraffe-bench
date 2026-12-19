@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Long Walk · Savannah</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#dca867;color:#fff8e5}body{font-family:'DM Sans',sans-serif}canvas{display:block;position:absolute;inset:0;width:100%;height:100%}.overlay{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(63,43,35,.37),transparent 26%,transparent 72%,rgba(62,40,25,.48));}.top{position:absolute;top:0;left:0;right:0;padding:30px 42px;display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;letter-spacing:.22em;font-size:10px;font-weight:700}.mark{display:flex;align-items:center;gap:12px}.mark i{width:27px;height:27px;border:1px solid rgba(255,248,229,.75);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px}.top span{opacity:.8}.bottom{position:absolute;left:42px;bottom:38px;right:42px;display:flex;justify-content:space-between;align-items:flex-end}.eyebrow{font-size:10px;letter-spacing:.25em;text-transform:uppercase;font-weight:700;margin-bottom:10px}.title{font:600 clamp(42px,6vw,78px)/.95 'Playfair Display',Georgia,serif;letter-spacing:-.04em}.title em{font-weight:600}.sub{margin-top:14px;font-size:12px;letter-spacing:.04em;opacity:.85}.right{text-align:right;font-size:10px;text-transform:uppercase;letter-spacing:.18em;line-height:2}.line{height:1px;background:rgba(255,248,229,.6);width:90px;margin:0 0 10px auto}.error{display:none;position:absolute;top:45%;left:10%;right:10%;text-align:center;color:#493423}.error.show{display:block}@media(max-width:600px){.top{padding:22px}.top span{display:none}.bottom{left:22px;right:22px;bottom:25px}.right{display:none}.sub{font-size:11px}}
+</style>
+</head><body>
+<div id="error" class="error">The savannah couldn’t load. Check your internet connection and WebGL support.</div>
+<div class="overlay"><div class="top"><div class="mark"><i>✳</i> Field notes <span> / &nbsp; No. 01</span></div><span>A little moment in the wild</span></div><div class="bottom"><div><div class="eyebrow">East Africa &nbsp; / &nbsp; Golden hour</div><div class="title">A long <em>walk.</em></div><div class="sub">Take a breath. There’s nowhere else to be.</div></div><div class="right"><div class="line"></div>Giraffa camelopardalis<br>On the move &nbsp; ↗</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+try {
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9bb85);scene.fog=new THREE.Fog(0xe9bb85,22,65);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);camera.position.set(9,6.3,16);camera.lookAt(0,3.15,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffe8c4,0x987041,2.1));const light=new THREE.DirectionalLight(0xffe0ae,3);light.position.set(-8,13,8);light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:45});light.shadow.bias=-.0002;scene.add(light);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});const sand=mat(0xc99656), gold=mat(0xe9b65d), patch=mat(0x9d5d30), dark=mat(0x604029), cream=mat(0xf5d999), leaf=mat(0x6f7850), trunk=mat(0x82603c);
+function mesh(geo,m,parent,x=0,y=0,z=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}function sphere(parent,m,x,y,z,sx,sy,sz){const o=mesh(new THREE.SphereGeometry(1,16,12),m,parent,x,y,z);o.scale.set(sx,sy,sz);return o}function box(parent,m,x,y,z,sx,sy,sz){return mesh(new THREE.BoxGeometry(sx,sy,sz),m,parent,x,y,z)}
+const ground=mesh(new THREE.PlaneGeometry(180,180),sand,scene);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.castShadow=false;
+// Sun and atmospheric landscape.
+const sun=mesh(new THREE.CircleGeometry(2.6,48),new THREE.MeshBasicMaterial({color:0xffdf9e}),scene,-12,11,-34);sun.castShadow=false;
+function hill(x,z,sx,sy,color){let h=sphere(scene,mat(color),x,-2,z,sx,sy,3);h.castShadow=false}hill(-15,-24,20,5,0xc99e70);hill(10,-27,23,6,0xd3a77a);hill(30,-30,20,5,0xdcb183);
+let seed=852;function rand(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
+function tree(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);let t=mesh(new THREE.CylinderGeometry(.12,.23,3,7),trunk,g,0,1.5,0);t.rotation.z=.06;for(let i=0;i<5;i++){let a=i*Math.PI*2/5;let b=mesh(new THREE.CylinderGeometry(.045,.11,1.5,6),trunk,g,Math.cos(a)*.48,2.65,Math.sin(a)*.48);b.rotation.z=-Math.cos(a)*.8;b.rotation.x=Math.sin(a)*.8}for(let i=0;i<6;i++){let a=i*Math.PI*2/6;sphere(g,leaf,Math.cos(a)*.95,3.25+rand()*.15,Math.sin(a)*.7,1.1,.32,.8)}sphere(g,leaf,0,3.48,0,1.25,.35,.9)}
+tree(-9,-10,1.4);tree(11,-14,1.6);tree(-18,-20,1.1);tree(22,-23,1.7);tree(4,-23,.9);
+// Deterministic tufts keep the frame lively without texture assets.
+const grassMat=mat(0x9b8145);for(let i=0;i<240;i++){let x=(rand()-.5)*45,z=(rand()-.5)*30;if(Math.abs(x)<3&&Math.abs(z)<3)continue;let g=new THREE.Group();g.position.set(x,.02,z);g.rotation.y=rand()*Math.PI;let s=.5+rand()*.8;g.scale.setScalar(s);scene.add(g);for(let j=-1;j<=1;j++){let blade=mesh(new THREE.ConeGeometry(.045,.5,4),grassMat,g,j*.12,.22,0);blade.rotation.z=j*-.28;blade.castShadow=false}}
+const giraffe=new THREE.Group();scene.add(giraffe);
+// Body points along +X. The walking motion is articulated at the shoulders and hips.
+sphere(giraffe,gold,0,3.3,0,1.48,.73,.56);sphere(giraffe,gold,.98,3.5,0,.58,.7,.52);
+const neck=mesh(new THREE.CylinderGeometry(.29,.42,2.75,12),gold,giraffe,1.2,4.72,0);neck.rotation.z=-.11;
+sphere(giraffe,gold,1.39,6.06,0,.44,.38,.35);sphere(giraffe,cream,1.78,5.94,0,.43,.24,.29);sphere(giraffe,dark,2.09,5.98,.14,.045,.04,.045);sphere(giraffe,dark,2.09,5.98,-.14,.045,.04,.045);
+for(const z of [-.34,.34]){let ear=sphere(giraffe,gold,1.15,6.16,z,.3,.12,.17);ear.rotation.z=-.25;mesh(new THREE.CylinderGeometry(.055,.065,.38,8),gold,giraffe,1.29,6.47,z*.56);sphere(giraffe,dark,1.29,6.68,z*.56,.085,.09,.085);sphere(giraffe,dark,1.58,6.14,z*.95,.055,.055,.035)}
+// Irregular spots are raised, flattened shapes; placement follows the body's curved surface.
+for(let side of [-1,1]){for(let i=0;i<27;i++){let x=-1.15+(i%9)*.28+(rand()-.5)*.07;let y=2.91+Math.floor(i/9)*.37+(rand()-.5)*.08;let q=Math.max(.1,1-((x)/1.6)**2-((y-3.3)/.83)**2);let z=side*(.54*Math.sqrt(q)+.02);let p=sphere(giraffe,patch,x,y,z,.11+rand()*.045,.11+rand()*.045,.026);p.rotation.z=rand()*.8}for(let i=0;i<8;i++){let y=3.78+i*.29;let x=1.13+(y-3.8)*.1;let p=sphere(giraffe,patch,x+(i%2?-.13:.13),y,side*.31,.095,.13,.022);p.rotation.z=.25}}
+const legs=[];for(const x of [-.95,.95])for(const z of [-.36,.36]){let pivot=new THREE.Group();pivot.position.set(x,3.05,z);giraffe.add(pivot);let leg=mesh(new THREE.CylinderGeometry(.17,.12,2.65,9),gold,pivot,0,-1.32,0);let hoof=mesh(new THREE.BoxGeometry(.33,.25,.3),dark,pivot,.05,-2.62,0);for(let k=0;k<4;k++){let y=-.25-k*.38;let p=sphere(pivot,patch,.02,y,z>0?.145:-.145,.1,.11,.025)}legs.push({pivot,x,z})}
+const tail=new THREE.Group();tail.position.set(-1.35,3.45,0);giraffe.add(tail);let tailStem=mesh(new THREE.CylinderGeometry(.035,.045,1.05,7),gold,tail,-.16,-.43,0);tailStem.rotation.z=-.35;sphere(tail,dark,-.33,-.95,0,.11,.21,.1);
+const clock=new THREE.Clock();function animate(){let t=clock.getElapsedTime();requestAnimationFrame(animate);for(const l of legs){let phase=(l.x>0?0:Math.PI)+(l.z>0?0:Math.PI);l.pivot.rotation.z=Math.sin(t*2.6+phase)*.31}giraffe.position.y=.04+Math.sin(t*5.2)*.035;giraffe.rotation.y=.09+Math.sin(t*.45)*.035;tail.rotation.x=Math.sin(t*2)*.25;tail.rotation.z=Math.sin(t*1.6)*.12;renderer.render(scene,camera)}animate();
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(e){document.getElementById('error').classList.add('show');console.error(e)}
+</script></body></html>

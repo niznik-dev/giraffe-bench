@@ -1041,6 +1041,22 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "chatgpt-terra-6-1/2026-12-19_medium.html": {
+      "label": "ChatGPT Terra 6.1",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "yes",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
