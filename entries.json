@@ -877,6 +877,13 @@
       "flags": [
         "🦙"
       ]
+    },
+    "muse-glimmer-1-5-30b-nvfp4/2026-12-19_default.html": {
+      "label": "Muse Glimmer 1.5 30B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ]
     }
   },
   "pending": [],
