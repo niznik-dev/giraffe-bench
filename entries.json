@@ -976,6 +976,26 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "chatgpt-sol-6-2/2026-12-19_xhigh.html": {
+      "label": "ChatGPT Sol 6.2",
+      "where": "hosted",
+      "flags": [
+        "📦"
+      ],
+      "three": "r171",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
