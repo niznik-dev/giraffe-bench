@@ -68,6 +68,7 @@ for the original idea of testing models on 3D creation.
 | claude-fable-5-2 🥇 | max | 2026-12-13 | [2026-12-13_max.html](claude-fable-5-2/2026-12-13_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
 | muse-glimmer-1-5-30b-udq4kxl | default | 2026-12-18 | [2026-12-18_default.html](muse-glimmer-1-5-30b-udq4kxl/2026-12-18_default.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 | 🦙 |
 | muse-glimmer-1-5-30b-udq6kxl | default | 2026-12-18 | [2026-12-18_default.html](muse-glimmer-1-5-30b-udq6kxl/2026-12-18_default.html) | **+4** | +🦵🚶🤸🦒🌅 −🔄 | 🦙 👯 |
+| nemochonk-nano-95b-a7b-q2k | default | 2026-12-18 | [2026-12-18_default.html](nemochonk-nano-95b-a7b-q2k/2026-12-18_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 

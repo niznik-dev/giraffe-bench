@@ -844,6 +844,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "nemochonk-nano-95b-a7b-q2k/2026-12-18_default.html": {
+      "label": "NemoChonk Nano 95B-A7B Preview",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
