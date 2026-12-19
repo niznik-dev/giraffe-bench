@@ -801,6 +801,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "muse-glimmer-1-5-30b-udq4kxl/2026-12-18_default.html": {
+      "label": "Muse Glimmer 1.5 30B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
