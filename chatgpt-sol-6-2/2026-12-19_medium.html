@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Savannah Walk</title>
+<style>
+  html { color-scheme: dark; }
+  body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #221911; }
+  main { width: min(100% - 24px, 1200px); }
+  #savannah-walk .btn { border: 0; border-radius: 24px; padding: .65rem 1rem; background: #fff5e6; color: #2c1b16; font: 500 1rem system-ui; cursor: pointer; }
+  #savannah-walk .btn[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<div id="savannah-walk">
+  <style>
+    #savannah-walk { position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; background: #dfa377; }
+    #savannah-walk .view { height: clamp(320px, 65vw, 530px); }
+    #savannah-walk canvas { display: block; width: 100%; height: 100%; }
+    #savannah-walk .playback { position: absolute; bottom: 14px; right: 14px; }
+    #savannah-walk .status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--foreground, #2c1b16); background: var(--background, #f4dfbe); }
+    #savannah-walk .status[hidden] { display: none; }
+  </style>
+  <div class="view" role="img" aria-label="A giraffe walking through golden grass and acacia trees at sunset"></div>
+  <p class="status" role="status">Loading savannah…</p>
+  <button type="button" class="btn playback" hidden>Pause</button>
+</div>
+<script type="module">
+const root = document.getElementById('savannah-walk');
+const view = root.querySelector('.view');
+const status = root.querySelector('.status');
+const button = root.querySelector('.playback');
+
+try {
+  const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+  start(THREE);
+} catch (error) {
+  status.textContent = 'The savannah needs WebGL 2 and access to Three.js.';
+  console.error(error);
+}
+
+function start(T) {
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0xdfae87, 0.032);
+  const renderer = new T.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  view.append(renderer.domElement);
+
+  const camera = new T.PerspectiveCamera(34, 1, 0.1, 150);
+  scene.add(new T.HemisphereLight(0xffe8cc, 0x85613c, 2.0));
+  const sunlight = new T.DirectionalLight(0xffce8c, 2.65);
+  sunlight.position.set(-6, 8, -4);
+  sunlight.castShadow = true;
+  sunlight.shadow.mapSize.set(1536, 1536);
+  Object.assign(sunlight.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 24 });
+  sunlight.shadow.normalBias = 0.025;
+  sunlight.shadow.bias = -0.00015;
+  scene.add(sunlight, sunlight.target);
+  const fill = new T.DirectionalLight(0xffe7cd, 0.55);
+  fill.position.set(4, 3, 8);
+  scene.add(fill);
+
+  const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { aspect: { value: 1 } },
+    vertexShader: `
+      varying vec2 uvSky;
+      void main() { uvSky = uv; gl_Position = vec4(position.xy, 1., 1.); }
+    `,
+    fragmentShader: `
+      varying vec2 uvSky;
+      uniform float aspect;
+      void main() {
+        vec2 p = uvSky;
+        vec3 sky = mix(vec3(.96,.69,.48), vec3(.73,.42,.43), smoothstep(.31,1.02,p.y));
+        sky += vec3(.06,.038,.012) * exp(-14. * abs(p.y - .46));
+        vec2 q = (p - vec2(.23,.69)) * vec2(aspect,1.);
+        float r = length(q);
+        sky = mix(sky, vec3(1.,.82,.55), .46 * exp(-9. * r));
+        float clouds = 0.;
+        for (int i=0; i<7; i++) {
+          float n = float(i);
+          float x = fract(.31 + n * .618);
+          float y = .58 + .054*n;
+          float h = .004 + .002 * cos(n*7.);
+          float dy = p.y - y - .009*sin(p.x*10.+n);
+          clouds += exp(-abs(dy)/h - pow((p.x-x)/(.16+.035*sin(n)),2.)) * .37;
+        }
+        sky = mix(sky, vec3(.99,.76,.59), clouds * .58);
+        sky = mix(sky, vec3(1.,.925,.70), 1.-smoothstep(.075,.077,r));
+        gl_FragColor = vec4(sky,1.);
+      }
+    `
+  }));
+  sky.frustumCulled = false;
+  sky.renderOrder = -100;
+  scene.add(sky);
+
+  let seed = 517203;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const range = (low, high) => low + (high-low)*random();
+  const vector = (x, y, z) => new T.Vector3(x, y, z);
+  const standard = color => new T.MeshStandardMaterial({ color, roughness: 0.88 });
+  const cycle = 96;
+  const wrap = value => ((value % cycle) + cycle) % cycle;
+  const moving = [];
+  function scenery(object, x, z, height = 0) {
+    object.position.set(x, height, z);
+    moving.push({object, x});
+    scene.add(object);
+  }
+
+  // A periodic landscape keeps the tracking shot continuous.
+  function terrain(x, z) {
+    const angle = x * Math.PI * 2 / cycle;
+    const edge = T.MathUtils.smoothstep(Math.abs(z), 1.2, 6.5);
+    return edge * (0.22*Math.sin(angle*4 + z*.27) + .16*Math.cos(angle*7-z*.52)
+      + .54*Math.sin(angle*2-z*.19)*T.MathUtils.smoothstep(-z, 6, 23));
+  }
+  const groundGeometry = new T.PlaneGeometry(cycle, 100, 192, 136);
+  groundGeometry.rotateX(-Math.PI/2);
+  groundGeometry.translate(0,0,-26);
+  const groundColors = [];
+  const groundPositions = groundGeometry.attributes.position;
+  const path = new T.Color(0xb78450);
+  const ochre = new T.Color(0xa67b40);
+  const gold = new T.Color(0xc19850);
+  const olive = new T.Color(0x857239);
+  for (let i = 0; i < groundPositions.count; i++) {
+    const x = groundPositions.getX(i), z = groundPositions.getZ(i);
+    groundPositions.setY(i, terrain(x,z));
+    const f = x * 2 * Math.PI / cycle;
+    const mix = .45 + .22*Math.sin(f*8+z*.8) + .16*Math.sin(f*17-z*1.4) + range(-.08,.08);
+    const color = ochre.clone().lerp(gold, mix);
+    color.lerp(olive, .24 * (1 + Math.sin(f*3-z*.45)) * T.MathUtils.smoothstep(Math.abs(z),2,11));
+    color.lerp(path, .75*(1-T.MathUtils.smoothstep(Math.abs(z-.48*Math.sin(f*6)),.50,1.95)));
+    groundColors.push(color.r,color.g,color.b);
+  }
+  groundGeometry.setAttribute('color', new T.Float32BufferAttribute(groundColors,3));
+  groundGeometry.computeVertexNormals();
+  const groundMaterial = new T.MeshStandardMaterial({vertexColors:true, roughness:1});
+  const groundTiles = [-1,0,1].map(offset => {
+    const ground = new T.Mesh(groundGeometry,groundMaterial);
+    ground.receiveShadow = true;
+    scene.add(ground);
+    return { ground, offset };
+  });
+
+  function ridge(z, base, height, color, phase) {
+    const points = [];
+    const triangles = [];
+    for (let i=0; i<=192; i++) {
+      const x = -cycle/2+i*cycle/192;
+      const a = x*2*Math.PI/cycle;
+      const y = base + height*(.55+.26*Math.sin(a*3+phase)+.15*Math.cos(a*7+.7*phase)+.08*Math.sin(a*13));
+      points.push(x,-7,z,x,y,z);
+      if (i) triangles.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1);
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    geometry.setIndex(triangles);
+    const material = new T.MeshBasicMaterial({color, side:T.DoubleSide,fog:false,toneMapped:false});
+    for (const offset of [-1,0,1]) {
+      const mesh = new T.Mesh(geometry, material);
+      scene.add(mesh);
+      groundTiles.push({ground:mesh,offset});
+    }
+  }
+  ridge(-63, 1.5, 4.3, 0xc38b7d, 0.3);
+  ridge(-50, .65, 3.15, 0xb48773, 2.0);
+  ridge(-37, .18, 2.0, 0xa78a68, 4.1);
+
+  const sphere = new T.SphereGeometry(1,24,16);
+  const foliageGeometry = new T.IcosahedronGeometry(1,1);
+  const foliage = [0x4c4d28,0x616033,0x77713a,0x8a7940].map(color =>
+    new T.MeshStandardMaterial({color,flatShading:true,roughness:1})
+  );
+  const bark = standard(0x634131);
+  const stone = [0x94745b,0x9d805c,0xb38c64].map(standard);
+  const up = vector(0,1,0);
+  const direction = new T.Vector3();
+
+  function orb(parent, material, x,y,z, sx,sy,sz, geometry=sphere) {
+    const mesh = new T.Mesh(geometry,material);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(sx,sy,sz);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function aimSegment(mesh, from, to) {
+    direction.subVectors(to,from);
+    mesh.position.lerpVectors(from,to,.5);
+    mesh.quaternion.setFromUnitVectors(up,direction.clone().normalize());
+    mesh.scale.y = direction.length();
+  }
+  function segment(parent, material, radiusBottom, radiusTop, sides=10) {
+    const mesh = new T.Mesh(new T.CylinderGeometry(radiusTop,radiusBottom,1,sides),material);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function branch(parent, material, from, to, bottom, top, sides) {
+    const mesh = segment(parent,material,bottom,top,sides);
+    aimSegment(mesh,from,to);
+    return mesh;
+  }
+
+  function acacia(x,z,size) {
+    const tree = new T.Group();
+    tree.scale.setScalar(size);
+    tree.rotation.y = range(-.55,.55);
+    const base = vector(0,0,0), fork = vector(.14,1.6,-.08), crown = vector(.32,2.71,.01);
+    branch(tree,bark,base,fork,.19,.125,7);
+    branch(tree,bark,fork,crown,.126,.052,7);
+    for (let i=0;i<7;i++) {
+      const a = i*2.4;
+      const radius = i === 0 ? 0 : range(1,2.03);
+      const tip = vector(.27+Math.cos(a)*radius,3.22-radius*.28+range(-.13,.18),Math.sin(a)*radius*.69);
+      const elbow = fork.clone().lerp(tip,range(.44,.58));
+      elbow.y -= range(.1,.25);
+      branch(tree,bark,i===0?crown:fork,elbow,.075,.042,6).visible = i!==0;
+      branch(tree,bark,i===0?crown:elbow,tip,.045,.013,6);
+      for (let j=0;j<4;j++) {
+        const leaf = orb(tree,foliage[(i+j)%4],tip.x+range(-.53,.53),tip.y+range(-.08,.25),tip.z+range(-.44,.44),
+          range(.52,.98),range(.16,.33),range(.44,.73),foliageGeometry);
+        leaf.rotation.y = range(0,6);
+      }
+    }
+    scenery(tree,x,z,terrain(x,z));
+  }
+  acacia(-6.3,-6.0,1.40);
+  acacia(8.5,-9.8,1.92);
+  acacia(-.4,-17.8,1.1);
+  acacia(-13,-15,1.08);
+  acacia(15.5,-5.4,1.23);
+  for (let i=0;i<19;i++) acacia(range(-47,47),range(-34,-15),range(.50,1.38));
+
+  for (let i=0;i<76;i++) {
+    const x=range(-48,48), z=range(-22,6);
+    if (Math.abs(z)<1.65) continue;
+    const rock=new T.Group();
+    orb(rock,stone[i%3],0,.02,0,range(.13,.61),range(.08,.28),range(.11,.38),foliageGeometry)
+      .rotation.set(range(-.4,.4),range(0,6),range(-.4,.4));
+    scenery(rock,x,z,terrain(x,z));
+  }
+
+  const grassClock = {value:0};
+  const grassMaterial = new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:1});
+  grassMaterial.onBeforeCompile = shader => {
+    shader.uniforms.windTime = grassClock;
+    shader.vertexShader = 'uniform float windTime; attribute float bladeTip;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      transformed.x += bladeTip * (.085*sin(windTime*2.1+position.z*.53+position.x*.37)
+        +.035*sin(windTime*3.7+position.x));
+    `);
+  };
+  const blades=[], bladeColors=[], bladeTips=[];
+  const stalkColors=[0x9f7d39,0xba9344,0xd5ad59,0x877b39,0xe1b672].map(color=>new T.Color(color));
+  function grassTuft(x,z,scale) {
+    const baseColor=stalkColors[Math.floor(random()*stalkColors.length)];
+    for (let j=0;j<6;j++) {
+      const a = range(0,Math.PI*2), bx=x+range(-.14,.14)*scale, bz=z+range(-.14,.14)*scale;
+      const y=terrain(bx,bz)-.014, h=range(.12,.45)*scale, w=range(.013,.034)*scale;
+      const lean=range(.12,.64)*h, dx=Math.cos(a), dz=Math.sin(a);
+      blades.push(bx-dz*w,y,bz+dx*w, bx+dz*w,y,bz-dx*w, bx+dx*lean,y+h,bz+dz*lean);
+      bladeTips.push(0,0,scale);
+      for (const light of [.55,.62,1.22]) bladeColors.push(baseColor.r*light,baseColor.g*light,baseColor.b*light);
+    }
+  }
+  for (let i=0;i<4400;i++) {
+    const x=range(-48,48), z=range(-30,10);
+    const edge=1.46 + .43*Math.sin(x*12*Math.PI/cycle);
+    if (Math.abs(z) < edge && random()>.026) continue;
+    grassTuft(x,z,range(.54,1.56));
+  }
+  const grassGeometry=new T.BufferGeometry();
+  grassGeometry.setAttribute('position',new T.Float32BufferAttribute(blades,3));
+  grassGeometry.setAttribute('color',new T.Float32BufferAttribute(bladeColors,3));
+  grassGeometry.setAttribute('bladeTip',new T.Float32BufferAttribute(bladeTips,1));
+  grassGeometry.computeVertexNormals();
+  for (const offset of [-1,0,1]) {
+    const grass=new T.Mesh(grassGeometry,grassMaterial);
+    grass.receiveShadow=true;
+    scene.add(grass);
+    groundTiles.push({ground:grass,offset});
+  }
+
+  // Voronoi gaps follow the mesh through each joint's motion.
+  const coat = new T.MeshStandardMaterial({color:0xecc47b,roughness:.86});
+  coat.onBeforeCompile = shader => {
+    shader.vertexShader='varying vec3 coatPoint;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ncoatPoint = position;');
+    shader.fragmentShader=`
+      varying vec3 coatPoint;
+      vec3 cellSeed(vec3 p) {
+        return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),
+          dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453);
+      }
+      vec2 coatCells(vec3 p) {
+        vec3 b=floor(p), f=fract(p);
+        float best=8., next=8., shade=0.;
+        for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++) for (int z=-1;z<=1;z++) {
+          vec3 q=vec3(float(x),float(y),float(z));
+          vec3 r=q+.24+.52*cellSeed(b+q)-f;
+          float d=dot(r,r);
+          if (d<best) { next=best; best=d; shade=cellSeed(b+q).y; }
+          else { next=min(next,d); }
+        }
+        return vec2(next-best,shade);
+      }
+    `+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 p = coatPoint * vec3(4.5,4.0,4.5);
+      p += .13*sin(p.yzx*3.)+.085*sin(p.zxy*5.);
+      vec2 cell = coatCells(p);
+      float spot = smoothstep(.101,.16,cell.x);
+      vec3 chestnut = mix(vec3(.20,.069,.023),vec3(.38,.145,.048),cell.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb,chestnut,spot*.96);
+    `);
+  };
+  const tan=standard(0xc29456), pale=standard(0xe1bd83), muzzle=standard(0x9e7352);
+  const innerEar=standard(0xb67e6c), hoofMaterial=standard(0x4b342a);
+  const dark=standard(0x513121), eyeMaterial=standard(0x211b18), glint=standard(0xffefd7);
+  function patternedOrb(parent,x,y,z,sx,sy,sz) {
+    const geometry=sphere.clone().scale(sx,sy,sz);
+    return orb(parent,coat,x,y,z,1,1,1,geometry);
+  }
+  const giraffe=new T.Group();
+  scene.add(giraffe);
+  const torso=new T.Group();
+  giraffe.add(torso);
+  patternedOrb(torso,-.18,2.70,0,1.19,.55,.43);
+  patternedOrb(torso,.62,2.78,0,.59,.57,.43).rotation.z=.18;
+  orb(torso,pale,-.25,2.36,0,.84,.24,.34);
+
+  function taperedNeck(points, radii, depth) {
+    const curve=new T.CatmullRomCurve3(points);
+    const positions=[], indices=[];
+    for (let i=0;i<=28;i++) {
+      const t=i/28, p=curve.getPoint(t), tangent=curve.getTangent(t);
+      const side=vector(tangent.y,-tangent.x,0);
+      const rIndex=Math.min(Math.floor(t*(radii.length-1)),radii.length-2);
+      const r=T.MathUtils.lerp(radii[rIndex],radii[rIndex+1],t*(radii.length-1)-rIndex);
+      for (let j=0;j<32;j++) {
+        const angle=j*Math.PI/16;
+        const x=Math.cos(angle)*r, z=Math.sin(angle)*r*depth;
+        positions.push(p.x+side.x*x,p.y+side.y*x,p.z+z);
+        if (i) {
+          const a=(i-1)*32+j, b=(i-1)*32+(j+1)%32;
+          indices.push(a,a+32,b,b,a+32,b+32);
+        }
+      }
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return {curve,geometry};
+  }
+  const neck=new T.Group();
+  neck.position.set(.70,2.79,0);
+  torso.add(neck);
+  const neckRadii=[.435,.342,.259,.197,.173];
+  const neckShape=taperedNeck([
+    vector(-.07,-.15,0),vector(.11,.47,0),vector(.29,1.12,0),vector(.41,1.77,0),vector(.58,2.25,0)
+  ],neckRadii,.80);
+  orb(neck,coat,0,0,0,1,1,1,neckShape.geometry);
+  const manePoints=neckShape.curve.points.map((p,i)=>p.clone().add(vector(-neckRadii[i]*.87,.06,0)));
+  const maneShape=taperedNeck(manePoints,[.072,.083,.071,.053,.042],.55);
+  orb(neck,dark,0,0,0,1,1,1,maneShape.geometry);
+
+  const head=new T.Group();
+  head.position.set(.60,2.24,0);
+  neck.add(head);
+  patternedOrb(head,.13,.02,0,.37,.24,.224).rotation.z=-.19;
+  orb(head,tan,.36,-.073,0,.275,.155,.183).rotation.z=-.25;
+  orb(head,muzzle,.527,-.125,0,.136,.10,.153).rotation.z=-.20;
+  const ears=[];
+  const eyes=[];
+  for (const side of [-1,1]) {
+    const ear=new T.Group();
+    ear.position.set(-.095,.122,side*.148);
+    head.add(ear);
+    orb(ear,tan,-.10,.065,side*.14,.185,.074,.100).rotation.y=side*.59;
+    orb(ear,innerEar,-.096,.101,side*.166,.139,.041,.076).rotation.y=side*.63;
+    ears.push({ear,side});
+    const hornBase=vector(.014,.184,side*.113);
+    const hornTip=vector(-.029,.404,side*.141);
+    branch(head,tan,hornBase,hornTip,.040,.033,10);
+    orb(head,dark,hornTip.x,hornTip.y,hornTip.z,.049,.058,.047);
+    orb(head,dark,.534,-.089,side*.126,.034,.017,.014).rotation.z=-.32;
+    orb(head,dark,.184,.079,side*.177,.105,.067,.052).rotation.z=-.22;
+    const eye=orb(head,eyeMaterial,.195,.073,side*.216,.053,.045,.022);
+    const highlight=orb(head,glint,.211,.090,side*.233,.013,.013,.007);
+    eyes.push({eye,highlight});
+  }
+  const tail=new T.Group();
+  tail.position.set(-1.23,2.72,0);
+  torso.add(tail);
+  const tailTip=vector(-.32,-.86,.05);
+  const tailCurve=new T.CatmullRomCurve3([vector(0,0,0),vector(-.19,-.25,-.02),vector(-.26,-.56,0),tailTip]);
+  orb(tail,tan,0,0,0,1,1,1,new T.TubeGeometry(tailCurve,16,.037,8,false));
+  orb(tail,dark,tailTip.x,tailTip.y-.045,tailTip.z,.077,.154,.071).rotation.z=-.24;
+
+  const legs=[];
+  for (const side of [-1,1]) {
+    for (const front of [false,true]) {
+      const hip=vector(front?.72:-.91,front?2.63:2.55,side*.265);
+      const haunch=patternedOrb(giraffe,hip.x,hip.y,hip.z,front?.25:.30,front?.38:.43,.215);
+      const upper=segment(giraffe,coat,front?.103:.109,front?.180:.211);
+      const shin=segment(giraffe,pale,.063,.087);
+      const joint=orb(giraffe,tan,0,0,0,.104,.124,.106);
+      const hoof=orb(giraffe,hoofMaterial,0,0,0,.133,.108,.091,new T.SphereGeometry(1,14,8));
+      const phase=side===1?(front?.23:0):(front?.73:.5);
+      legs.push({front,hip,haunch,upper,shin,joint,hoof,phase});
+    }
+  }
+
+  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+  let playing=!motionPreference.matches, time=.43, previous=performance.now();
+  const period=1.68, speed=.84, stance=.65, stride=period*speed;
+  const center=vector(0,0,0), foot=vector(0,0,0), knee=vector(0,0,0);
+
+  function pose(t) {
+    const a=t/period*2*Math.PI;
+    const bob=.031*Math.cos(a*2+.5);
+    torso.position.y=bob;
+    neck.rotation.z=.048*Math.sin(a-.35);
+    neck.rotation.x=.018*Math.sin(a);
+    head.rotation.z=-neck.rotation.z*.62+.026*Math.sin(a*2);
+    head.rotation.y=.075*Math.sin(t*.72);
+    tail.rotation.x=.31*Math.sin(a*.66+.4);
+    tail.rotation.z=.085*Math.sin(a);
+    for (const {ear,side} of ears) {
+      ear.rotation.x=side*(.16*Math.sin(t*2.7+side)+.085*Math.sin(t*6.1+side));
+    }
+    const blink=Math.pow(Math.max(0,Math.cos(t*1.35-3)),140);
+    for (const {eye,highlight} of eyes) {
+      eye.scale.y=.045*(1-.88*blink);
+      highlight.visible=blink<.28;
+    }
+    for (const leg of legs) {
+      const {hip,front,phase,haunch,upper,shin,joint,hoof}=leg;
+      const p=(t/period+phase)%1;
+      let offset, lift;
+      if (p<stance) {
+        offset=stride*(stance*.5-p);
+        lift=0;
+      } else {
+        const swing=(p-stance)/(1-stance);
+        const smooth=swing*swing*(3-2*swing);
+        offset=stride*(stance*smooth-stance*.5) -
+          stride*(1-stance)*swing*(1-swing)*(1-2*swing);
+        lift=(front?.25:.21)*Math.pow(Math.sin(Math.PI*swing),1.55);
+      }
+      center.copy(hip);
+      center.y+=bob;
+      foot.set(hip.x+offset+(front?.045:-.025),.15+lift,hip.z);
+      const dx=foot.x-center.x, dy=foot.y-center.y, d=Math.hypot(dx,dy);
+      const upperLength=front?1.24:1.18, lowerLength=front?1.31:1.28;
+      const along=(upperLength**2-lowerLength**2+d*d)/(2*d);
+      const bend=Math.sqrt(Math.max(0,upperLength**2-along**2))*(front?1:-1);
+      knee.set(center.x+(dx*along-dy*bend)/d,center.y+(dy*along+dx*bend)/d,hip.z);
+      aimSegment(upper,knee,center);
+      aimSegment(shin,foot,knee);
+      haunch.position.y=center.y;
+      haunch.rotation.z=(knee.x-center.x)*.42;
+      joint.position.copy(knee);
+      hoof.position.set(foot.x+.025,foot.y-.044,foot.z);
+      hoof.rotation.z=lift*.9;
+    }
+  }
+
+  function resize() {
+    const width=view.clientWidth, height=view.clientHeight;
+    renderer.setSize(width,height,false);
+    camera.aspect=width/Math.max(height,1);
+    const distance=Math.max(10.4,8.65/camera.aspect);
+    camera.position.set(distance*.29,3.34,distance*.956);
+    camera.lookAt(.12,2.71,0);
+    camera.updateProjectionMatrix();
+    sky.material.uniforms.aspect.value=camera.aspect;
+    render();
+  }
+  function render() {
+    const travel=wrap(time*speed);
+    const tileX=wrap(travel+cycle/2)-cycle/2;
+    for (const {ground,offset} of groundTiles) ground.position.x=offset*cycle-tileX;
+    for (const {object,x} of moving) object.position.x=wrap(x-travel+cycle/2)-cycle/2;
+    grassClock.value=time;
+    pose(time);
+    renderer.render(scene,camera);
+  }
+  function frame(now) {
+    const dt=Math.min((now-previous)/1000,.05);
+    previous=now;
+    if (playing && !document.hidden) {
+      time+=dt;
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+  function setPlaying(value) {
+    playing=value;
+    button.textContent=playing?'Pause':'Play';
+  }
+  button.addEventListener('click',()=>setPlaying(!playing));
+  motionPreference.addEventListener('change',event=>setPlaying(!event.matches));
+  new ResizeObserver(resize).observe(view);
+  resize();
+  setPlaying(playing);
+  status.hidden=true;
+  button.hidden=false;
+  requestAnimationFrame(frame);
+}
+</script>
+
+</main>
+</body>
+</html>
