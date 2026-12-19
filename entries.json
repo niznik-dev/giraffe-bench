@@ -945,8 +945,21 @@
       "label": "Muse Glimmer 1.5 30B",
       "where": "local",
       "flags": [
-        "🦙"
-      ]
+        "🦙",
+        "👯"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
