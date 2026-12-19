@@ -907,7 +907,19 @@
       "where": "local",
       "flags": [
         "🦙"
-      ]
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "yes",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
