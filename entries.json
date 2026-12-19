@@ -1057,6 +1057,22 @@
         "ghost": "yes",
         "wanders": "no"
       }
+    },
+    "chatgpt-astra-6/2026-12-19_medium.html": {
+      "label": "ChatGPT Astra 6",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
