@@ -940,6 +940,13 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "muse-glimmer-1-5-30b-q80/2026-12-19_default.html": {
+      "label": "Muse Glimmer 1.5 30B",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ]
     }
   },
   "pending": [],
