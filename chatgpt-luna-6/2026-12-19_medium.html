@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Golden hour | Savannah walk</title>
+<style>
+  :root { color-scheme: dark; --ink:#fff2d6; --muted:#f5d7a1; }
+  * { box-sizing:border-box }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#d88a53; font-family: ui-rounded, "Avenir Next", system-ui, sans-serif; }
+  #scene { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; }
+  .caption { position:absolute; left:clamp(22px,5vw,72px); top:clamp(26px,6vh,64px); color:var(--ink); text-shadow:0 2px 18px #5b382866; pointer-events:none; }
+  .eyebrow { font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:#ffe6b4; }
+  h1 { margin:10px 0 5px; font-size:clamp(26px,4vw,48px); font-weight:500; letter-spacing:-.04em; }
+  .sub { color:var(--muted); font-size:14px; letter-spacing:.04em; }
+  .controls { position:absolute; right:clamp(20px,4vw,48px); bottom:clamp(20px,4vh,40px); display:flex; gap:10px; align-items:center; }
+  button { border:1px solid #ffe8c66b; color:#fff2d6; background:#4c35264a; backdrop-filter:blur(10px); border-radius:999px; padding:11px 17px; font:inherit; font-size:12px; letter-spacing:.08em; cursor:pointer; transition:background .2s, transform .2s; }
+  button:hover { background:#4c352680; transform:translateY(-2px); }
+  .hint { position:absolute; left:clamp(22px,5vw,72px); bottom:clamp(23px,4vh,42px); color:#ffebc8c7; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; color:#fff2d6; background:#d88a53; z-index:2; font-size:12px; letter-spacing:.2em; text-transform:uppercase; transition:opacity .7s; }
+  #loading.done { opacity:0; pointer-events:none; }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="loading">A little dust, a little gold…</div>
+<header class="caption"><div class="eyebrow">The long way home · East Africa</div><h1>Golden hour</h1><div class="sub">A quiet walk across the savannah</div></header>
+<div class="hint">Late afternoon · 04:37 PM</div>
+<div class="controls"><button id="motion">Ⅱ &nbsp; PAUSE</button></div>
+<script type="module">
+import * as THREE from 'three';
+
+const host = document.querySelector('#scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#eaa36b');
+scene.fog = new THREE.Fog('#eaa36b', 18, 62);
+const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .1, 120);
+camera.position.set(0, 5.1, 16.8); camera.lookAt(0, 2.7, 0);
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#ffe8bd','#795034',2.0));
+const sunLight = new THREE.DirectionalLight('#fff0cf',3.3); sunLight.position.set(-7,12,7); sunLight.castShadow=true; sunLight.shadow.mapSize.set(2048,2048); sunLight.shadow.camera.left=-18; sunLight.shadow.camera.right=18; sunLight.shadow.camera.top=16; sunLight.shadow.camera.bottom=-10; scene.add(sunLight);
+const sun = new THREE.Mesh(new THREE.SphereGeometry(1.45,32,24),new THREE.MeshBasicMaterial({color:'#ffd38b'})); sun.position.set(-9,8,-25); scene.add(sun);
+const groundMat=new THREE.MeshStandardMaterial({color:'#bd7844',roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-.05; ground.receiveShadow=true; scene.add(ground);
+// Warm, low layers give the horizon depth without distracting from the walk.
+function ridge(z,y,color,amp,phase){const pts=[]; for(let i=0;i<=40;i++){let x=-50+i*2.5; pts.push(new THREE.Vector2(x,y+Math.sin(i*.31+phase)*amp+Math.sin(i*.11+phase)*amp*.45));} const shape=new THREE.Shape(); shape.moveTo(-50,-2); shape.lineTo(-50,pts[0].y); for(const p of pts) shape.lineTo(p.x,p.y); shape.lineTo(50,-2); shape.closePath(); const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})); m.position.z=z; scene.add(m); }
+ridge(-22,2.4,'#c27b53',1.2,.5); ridge(-16,1.8,'#a96848',.8,2.1); ridge(-10,1.1,'#946044',.55,4.2);
+// Acacia silhouettes, spaced along the horizon.
+const bark=new THREE.MeshStandardMaterial({color:'#624536',roughness:1}); const canopy=new THREE.MeshStandardMaterial({color:'#574b37',roughness:1});
+function tree(x,z,s=1){const g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s); const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,2.1,7),bark); trunk.position.y=1; trunk.rotation.z=-.08; trunk.castShadow=true; g.add(trunk); const limb=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,1.2,6),bark); limb.position.set(.22,1.65,0); limb.rotation.z=-.72; g.add(limb); const crown=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),canopy); crown.scale.set(1.45,.34,.66); crown.position.set(.15,2.25,0); crown.castShadow=true; g.add(crown); scene.add(g); }
+tree(-11,-8,1.4); tree(10,-12,1.65); tree(15,-7,.9); tree(-17,-15,.9);
+// Dry grass clumps on the near ground.
+const grassMat=new THREE.MeshStandardMaterial({color:'#e0a04f',roughness:1});
+for(let i=0;i<95;i++){const x=(Math.random()-.5)*38,z=-2-Math.random()*14; const g=new THREE.Group(); g.position.set(x,0,z); for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.5+Math.random()*.35,4),grassMat); blade.position.set((Math.random()-.5)*.22,.22,0); blade.rotation.z=(Math.random()-.5)*.65; g.add(blade);} scene.add(g);}
+
+const giraffe=new THREE.Group(); scene.add(giraffe); giraffe.position.set(0,0,0);
+const gold=new THREE.MeshStandardMaterial({color:'#e9ad45',roughness:.82}); const lightGold=new THREE.MeshStandardMaterial({color:'#f5c56a',roughness:.8}); const spotMat=new THREE.MeshStandardMaterial({color:'#8c5130',roughness:.94}); const dark=new THREE.MeshStandardMaterial({color:'#493329',roughness:.7}); const cream=new THREE.MeshStandardMaterial({color:'#f1d39a',roughness:.9});
+function capsule(parent,a,b,r1,r2,mat,radial=10){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(v2,v1); const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),radial),mat); mesh.position.copy(v1).add(v2).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); mesh.castShadow=true; parent.add(mesh); return mesh;}
+function ball(parent,pos,scale,mat,segments=16){const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,12),mat); m.position.set(...pos); m.scale.set(...scale); m.castShadow=true; parent.add(m); return m;}
+// Torso and spotted hide.
+ball(giraffe,[0,2.25,0],[1.6,.78,.57],gold,24);
+// Irregular raised patches follow the visible side of the torso.
+const spots=[[-1.15,2.53,.43],[-.78,2.85,.48],[-.53,2.28,.56],[-.1,2.78,.55],[.32,2.45,.56],[.67,2.82,.45],[1.05,2.56,.4],[1.25,2.17,.32],[-.98,2.03,.48],[-.34,1.94,.55],[.3,2.02,.56],[.83,2.12,.5],[-.75,2.42,.56],[.03,2.35,.58]];
+spots.forEach(([x,y,z],i)=>{const p=ball(giraffe,[x,y,z],[.22+(i%3)*.025,.18+(i%2)*.025,.055],spotMat,8); p.rotation.z=(i%4)*.27;});
+// Long, gently swaying neck and expressive head.
+capsule(giraffe,[.88,2.55,0],[1.35,5.0,0],.39,.23,lightGold,16); ball(giraffe,[1.38,5.03,0],[.35,.4,.3],gold);
+// neck markings
+for(let i=0;i<5;i++){let y=2.95+i*.36; const patch=ball(giraffe,[1.12+(i%2)*.08,y,.22],[.19,.12,.045,],spotMat,8); patch.rotation.z=-.18;}
+// muzzle, eyes, ears and ossicones
+ball(giraffe,[1.67,4.92,0],[.39,.23,.28],lightGold); ball(giraffe,[1.9,4.89,0],[.24,.14,.22],cream);
+for(const side of [-1,1]){ball(giraffe,[1.5,5.11,side*.245],[.07,.075,.035],dark,12); ball(giraffe,[1.05,5.13,side*.38],[.28,.075,.11],lightGold).rotation.y=side*.2; capsule(giraffe,[1.29,5.25,side*.11],[1.25,5.62,side*.11],.065,.06,gold,8); ball(giraffe,[1.25,5.65,side*.11],[.11,.1,.1],dark,10);}
+// Tail with dark tuft.
+capsule(giraffe,[-1.4,2.48,0],[-1.85,1.93,0],.095,.055,gold,8); ball(giraffe,[-1.9,1.83,0],[.14,.25,.13],dark,10);
+// Four articulated legs. Pivots sit at the shoulders/hips; lower legs and hooves follow.
+const legs=[];
+for(let i=0;i<4;i++){const front=i<2, side=i%2===0?-.34:.34, hipX=front?.9:-.95; const pivot=new THREE.Group(); pivot.position.set(hipX,2.02,side); giraffe.add(pivot); capsule(pivot,[0,0,0],[front?-.02:.05,-1.12,0],.19,.12,lightGold); const knee=new THREE.Group(); knee.position.set(front?-.02:.05,-1.1,0); pivot.add(knee); capsule(knee,[0,0,0],[.03,-.75,0],.12,.075,gold); const hoof=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.22,8),dark); hoof.position.set(.08,-.82,0); hoof.castShadow=true; knee.add(hoof); legs.push({pivot,knee,phase:i===0?0:i===1?Math.PI:i===2?Math.PI:0});}
+// A soft traveling shadow anchors the animal.
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.55,32),new THREE.MeshBasicMaterial({color:'#5e392b',transparent:true,opacity:.18,depthWrite:false})); shadow.rotation.x=-Math.PI/2; shadow.position.set(0,.012,0); shadow.scale.set(1.25,.5,1); scene.add(shadow);
+let playing=true, start=performance.now();
+document.querySelector('#motion').addEventListener('click',e=>{playing=!playing; e.currentTarget.innerHTML=playing?'Ⅱ &nbsp; PAUSE':'▶ &nbsp; PLAY';});
+function animate(now){requestAnimationFrame(animate); const t=(now-start)*.001; if(playing){giraffe.position.x=Math.sin(t*.33)*.62; giraffe.position.y=.035+Math.abs(Math.sin(t*4.2))*.045; giraffe.rotation.y=Math.sin(t*.33)*-.045; for(const leg of legs){const stride=t*4.2+leg.phase; leg.pivot.rotation.z=Math.sin(stride)*.43; leg.knee.rotation.z=Math.max(0,Math.cos(stride))*.55;} giraffe.children[2].rotation.z=Math.sin(t*1.5)*.025; } renderer.render(scene,camera); }
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+setTimeout(()=>document.querySelector('#loading').classList.add('done'),500);
+</script>
+</body>
+</html>

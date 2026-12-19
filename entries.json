@@ -1073,6 +1073,22 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "chatgpt-luna-6/2026-12-19_medium.html": {
+      "label": "ChatGPT Luna 6",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "yes",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
