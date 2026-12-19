@@ -77,6 +77,7 @@ for the original idea of testing models on 3D creation.
 | chatgpt-terra-6-1 | medium | 2026-12-19 | [2026-12-19_medium.html](chatgpt-terra-6-1/2026-12-19_medium.html) | **+2** | +🦵🦒🌅 −👻 |  |
 | chatgpt-astra-6 | medium | 2026-12-19 | [2026-12-19_medium.html](chatgpt-astra-6/2026-12-19_medium.html) | **+5** | +🦵🚶🤸🦒🌅 |  |
 | chatgpt-luna-6 | medium | 2026-12-19 | [2026-12-19_medium.html](chatgpt-luna-6/2026-12-19_medium.html) | **+2** | +🦵🤸🦴🦒🌅 −😱🔄👻 |  |
+| chatgpt-astra-6-3 | ultra | 2026-12-19 | [2026-12-19_ultra.html](chatgpt-astra-6-3/2026-12-19_ultra.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 📦 |
 | nemochonk-nano-95b-a7b-mxfp4 | default | 2026-12-19 | [2026-12-19_default.html](nemochonk-nano-95b-a7b-mxfp4/2026-12-19_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | nemochonk-nano-95b-a7b-udq8kxl | default | 2026-12-19 | [2026-12-19_default.html](nemochonk-nano-95b-a7b-udq8kxl/2026-12-19_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | muse-glimmer-1-5-30b-nvfp4 | default | 2026-12-19 | [2026-12-19_default.html](muse-glimmer-1-5-30b-nvfp4/2026-12-19_default.html) | **+2** | +🦵🦒🌅 −👻 | 🦙 |
