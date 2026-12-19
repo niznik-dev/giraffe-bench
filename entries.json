@@ -63,6 +63,10 @@
     "👯": {
       "title": "Brought friends",
       "text": "Asked for a giraffe, delivered a herd of three in assorted sizes. Scored on the lead giraffe."
+    },
+    "🚽": {
+      "title": "Needs a rest stop",
+      "text": "Walks like it needs to use the restroom. Urgently."
     }
   },
   "entries": {
@@ -1016,6 +1020,95 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "chatgpt-astra-6-2/2026-12-19_medium.html": {
+      "label": "ChatGPT Astra 6.2",
+      "where": "hosted",
+      "flags": [
+        "📦",
+        "🚽"
+      ],
+      "three": "r171",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "chatgpt-terra-6-1/2026-12-19_medium.html": {
+      "label": "ChatGPT Terra 6.1",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "yes",
+        "wanders": "no"
+      }
+    },
+    "chatgpt-astra-6/2026-12-19_medium.html": {
+      "label": "ChatGPT Astra 6",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "chatgpt-luna-6/2026-12-19_medium.html": {
+      "label": "ChatGPT Luna 6",
+      "where": "hosted",
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "yes",
+        "frontlegs": "yes",
+        "ghost": "yes",
+        "wanders": "no"
+      }
+    },
+    "chatgpt-astra-6-3/2026-12-19_ultra.html": {
+      "label": "ChatGPT Astra 6.3",
+      "where": "hosted",
+      "flags": [
+        "📦"
+      ],
+      "three": "r171",
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
@@ -1075,6 +1168,12 @@
       "gold": "chatgpt-astra-6-3/2026-12-19_xhigh.html",
       "silver": "chatgpt-astra-6-3/2026-12-19_medium.html",
       "bronze": "claude-fable-5-2/2026-12-13_max.html"
+    },
+    {
+      "since": "2026-12-19T02:16:57-05:00",
+      "gold": "chatgpt-astra-6-3/2026-12-19_ultra.html",
+      "silver": "chatgpt-astra-6-3/2026-12-19_xhigh.html",
+      "bronze": "chatgpt-astra-6-3/2026-12-19_medium.html"
     }
   ]
 }
