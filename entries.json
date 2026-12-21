@@ -75,6 +75,10 @@
     "🐦": {
       "title": "Hitchhiker",
       "text": "Added an oxpecker riding on the giraffe's back, unprompted. This is categorically adorable."
+    },
+    "📹": {
+      "title": "Oxpecker cam",
+      "text": "Not content with an oxpecker passenger, the page has a whole \"Oxpecker cam\" button for riding along behind it. It's adorable."
     }
   },
   "entries": {
@@ -1142,6 +1146,26 @@
       "where": "hosted",
       "flags": [
         "🐦"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "claude-sonnet-5-6/2026-12-21_max.html": {
+      "label": "Claude Sonnet 5.6",
+      "where": "hosted",
+      "flags": [
+        "🐦",
+        "📹"
       ],
       "vibes": {
         "legs": "yes",
