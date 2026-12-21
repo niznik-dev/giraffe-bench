@@ -67,6 +67,10 @@
     "🚽": {
       "title": "Needs a rest stop",
       "text": "Walks like it needs to use the restroom. Urgently."
+    },
+    "👀": {
+      "title": "Bug eyes",
+      "text": "The nightmare fuel is the stare: bulging bug eyes, on a giraffe that moves stiffly enough to make it worse."
     }
   },
   "entries": {
@@ -1108,6 +1112,25 @@
         "frontlegs": "no",
         "ghost": "no",
         "wanders": "no"
+      }
+    },
+    "claude-sonnet-5-6/2026-12-21_medium.html": {
+      "label": "Claude Sonnet 5.6",
+      "where": "hosted",
+      "flags": [
+        "👀"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "giraffe": "yes",
+        "nightmare": "yes",
+        "savannah": "yes",
+        "ghost": "no",
+        "wanders": "no",
+        "hocks": "yes",
+        "frontlegs": "no",
+        "flex": "yes"
       }
     }
   },

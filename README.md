@@ -82,6 +82,7 @@ for the original idea of testing models on 3D creation.
 | nemochonk-nano-95b-a7b-udq8kxl | default | 2026-12-19 | [2026-12-19_default.html](nemochonk-nano-95b-a7b-udq8kxl/2026-12-19_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
 | muse-glimmer-1-5-30b-nvfp4 | default | 2026-12-19 | [2026-12-19_default.html](muse-glimmer-1-5-30b-nvfp4/2026-12-19_default.html) | **+2** | +🦵🦒🌅 −👻 | 🦙 |
 | muse-glimmer-1-5-30b-q80 | default | 2026-12-19 | [2026-12-19_default.html](muse-glimmer-1-5-30b-q80/2026-12-19_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 👯 |
+| claude-sonnet-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-sonnet-5-6/2026-12-21_medium.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 | 👀 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -143,6 +144,8 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 👯 **Brought friends.** Asked for a giraffe, delivered a herd of three in assorted sizes. Scored on the lead giraffe.
 
 🚽 **Needs a rest stop.** Walks like it needs to use the restroom. Urgently.
+
+👀 **Bug eyes.** The nightmare fuel is the stare: bulging bug eyes, on a giraffe that moves stiffly enough to make it worse.
 
 🪦 **Graveyard: Qwen 3.5 9B** (`qwen3.5:9b-mlx`). Spent three rounds of "Audit the file - there seems to be an error" assuring us the savannah was loading. The savannah is still loading.
 
