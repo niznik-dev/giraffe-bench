@@ -71,6 +71,10 @@
     "👀": {
       "title": "Bug eyes",
       "text": "The nightmare fuel is the stare: bulging bug eyes, on a giraffe that moves stiffly enough to make it worse."
+    },
+    "🐦": {
+      "title": "Hitchhiker",
+      "text": "Added an oxpecker riding on the giraffe's back, unprompted. This is categorically adorable."
     }
   },
   "entries": {
@@ -1136,7 +1140,9 @@
     "claude-opus-5-6/2026-12-21_medium.html": {
       "label": "Claude Opus 5.6",
       "where": "hosted",
-      "flags": [],
+      "flags": [
+        "🐦"
+      ],
       "vibes": {
         "legs": "yes",
         "walks": "yes",
