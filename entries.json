@@ -1132,6 +1132,23 @@
         "frontlegs": "no",
         "flex": "yes"
       }
+    },
+    "claude-opus-5-6/2026-12-21_medium.html": {
+      "label": "Claude Opus 5.6",
+      "where": "hosted",
+      "flags": [],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],

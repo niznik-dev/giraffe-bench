@@ -83,6 +83,7 @@ for the original idea of testing models on 3D creation.
 | muse-glimmer-1-5-30b-nvfp4 | default | 2026-12-19 | [2026-12-19_default.html](muse-glimmer-1-5-30b-nvfp4/2026-12-19_default.html) | **+2** | +🦵🦒🌅 −👻 | 🦙 |
 | muse-glimmer-1-5-30b-q80 | default | 2026-12-19 | [2026-12-19_default.html](muse-glimmer-1-5-30b-q80/2026-12-19_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 👯 |
 | claude-sonnet-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-sonnet-5-6/2026-12-21_medium.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 | 👀 |
+| claude-opus-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-opus-5-6/2026-12-21_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 |  |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
