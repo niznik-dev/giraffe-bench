@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Giraffe on a stroll</title>
+<meta name="claude:search" content="An animated 3D scene made with Three.js: a giraffe walks across an African savannah with acacia trees, waving grass, hills and birds. Drag to look around, scroll or pinch to zoom, tap to say hello, change the pace, and switch between morning, golden hour and night. A calm, slightly silly screensaver-style nature diorama.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Nunito+Sans:wght@600;700&display=swap">
+<style>
+/* One fixed palette: the scene has its own time of day, so it ignores light/dark themes. */
+:root{color-scheme:dark;--cream:#fff1d2;--bark:#3a1f12;--sun:#ffb43d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#e8935a;color:var(--cream);font:600 16px/1.4 "Nunito Sans",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:fixed;left:24px;top:18px;pointer-events:none;text-shadow:0 1px 10px #3a1f1299}
+h1{font:900 clamp(32px,5vw,50px)/1 "Londrina Solid",Impact,sans-serif;margin:0}
+header p{margin:6px 0 0}
+#msg{position:fixed;inset:40% 24px auto;text-align:center;font-size:18px}
+#bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;width:max-content;max-width:calc(100% - 24px);padding:8px 12px;border-radius:18px;background:#3a1f12e0}
+#times{display:flex;gap:2px}
+button{font:inherit;font-weight:700;font-size:15px;color:var(--cream);background:none;border:0;border-radius:12px;min-height:44px;padding:0 13px;cursor:pointer}
+button:hover{background:#ffffff1f}
+button[aria-pressed=true]{background:var(--sun);color:var(--bark)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+input{width:110px;accent-color:var(--sun)}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A giraffe walking through a savannah with acacia trees"></canvas>
+<header><h1>Giraffe on a stroll</h1><p><span id="metres">0</span> m walked. Tap to say hello.</p></header>
+<p id="msg">Waking up the giraffe…</p>
+<div id="bar">
+  <div id="times" role="group" aria-label="Time of day">
+    <button data-t="morning" aria-pressed="false">Morning</button>
+    <button data-t="golden" aria-pressed="true">Golden hour</button>
+    <button data-t="night" aria-pressed="false">Night</button>
+  </div>
+  <label for="pace">Pace <input id="pace" type="range" min="0.4" max="1.8" step="0.05" value="1"></label>
+  <button id="pause">Pause</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const start = () => {
+const { sin, cos, PI, abs, max, min, sqrt, hypot, floor, pow } = Math, TAU = PI * 2;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => min(b, max(a, x));
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+let seed = 7;                                   // seeded, so the savannah is the same every visit
+const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+
+/* ---------- renderer, scene, lights ---------- */
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffffff, 28, 170);
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 900);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+const fill = new THREE.DirectionalLight(0xffffff, 0.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 120 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+scene.add(hemi, sun, fill);
+
+/* ---------- geometry helpers ----------
+   tube(): sweeps an elliptical ring along a smooth curve. Each control point is
+   [x, y, z, height radius, width radius]. The whole giraffe is made of these, and
+   the neck, legs and tail are re-swept every frame, so joints bend without gaps. */
+const spline = (c, t, k) => {
+  const f = clamp(t, 0, 1) * (c.length - 1), i = min(floor(f), c.length - 2), u = f - i;
+  const p0 = c[max(i - 1, 0)][k], p1 = c[i][k], p2 = c[i + 1][k], p3 = c[min(i + 2, c.length - 1)][k];
+  return p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
+};
+const tube = (ctrl, N, M, o = {}, out) => {
+  const { t0 = 0, t1 = 1, ref = [0, 0, 1], ku = 1, kv = 1 } = o;
+  const first = !out;
+  if (first) out = { pos: new Float32Array((N + 1) * (M + 1) * 3), nor: new Float32Array((N + 1) * (M + 1) * 3), uv: new Float32Array((N + 1) * (M + 1) * 2), idx: [] };
+  let n = 0, len = 0, lx, ly, lz;
+  for (let i = 0; i <= N; i++) {
+    const t = lerp(t0, t1, i / N), e = 0.004;
+    const x = spline(ctrl, t, 0), y = spline(ctrl, t, 1), z = spline(ctrl, t, 2);
+    const ry = max(spline(ctrl, t, 3), 0.002), rz = max(spline(ctrl, t, 4), 0.002);
+    let tx = spline(ctrl, t + e, 0) - spline(ctrl, t - e, 0), ty = spline(ctrl, t + e, 1) - spline(ctrl, t - e, 1), tz = spline(ctrl, t + e, 2) - spline(ctrl, t - e, 2);
+    let l = hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+    const d = tx * ref[0] + ty * ref[1] + tz * ref[2];
+    let sx = ref[0] - tx * d, sy = ref[1] - ty * d, sz = ref[2] - tz * d;
+    l = hypot(sx, sy, sz) || 1; sx /= l; sy /= l; sz /= l;
+    const ux = sy * tz - sz * ty, uy = sz * tx - sx * tz, uz = sx * ty - sy * tx;
+    if (i) len += hypot(x - lx, y - ly, z - lz);
+    lx = x; ly = y; lz = z;
+    for (let j = 0; j <= M; j++, n++) {
+      const a = j / M * TAU, c = cos(a), s = sin(a);
+      out.pos[n * 3] = x + sx * c * rz + ux * s * ry;
+      out.pos[n * 3 + 1] = y + sy * c * rz + uy * s * ry;
+      out.pos[n * 3 + 2] = z + sz * c * rz + uz * s * ry;
+      const nc = c * ry, ns = s * rz, m = hypot(nc, ns) || 1;
+      out.nor[n * 3] = (sx * nc + ux * ns) / m;
+      out.nor[n * 3 + 1] = (sy * nc + uy * ns) / m;
+      out.nor[n * 3 + 2] = (sz * nc + uz * ns) / m;
+      if (first) {
+        out.uv[n * 2] = j / M * ku; out.uv[n * 2 + 1] = len * kv;
+        if (i < N && j < M) { const q = n + M + 1; out.idx.push(n, q, n + 1, q, q + 1, n + 1); }
+      }
+    }
+  }
+  return out;
+};
+const blob = (cx, cy, cz, rx, ry, rz, { M = 12, N = 8, rough = 0, flat = 1 } = {}) => {
+  const o = { pos: [], nor: [], uv: [], idx: [] }, a1 = rnd(0, 9), a2 = rnd(0, 9);
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const p = i / N * PI, q = j / M * TAU, x = sin(p) * cos(q), y = cos(p), z = sin(p) * sin(q);
+    const k = 1 + rough * (sin(x * 5 + a1) * sin(z * 5 + a2) + 0.5 * sin(y * 7 + x * 6 + a2)), n = o.pos.length / 3;
+    o.pos.push(cx + x * rx * k, cy + y * ry * k * (y < 0 ? flat : 1), cz + z * rz * k);
+    const nx = x / rx, ny = y / ry, nz = z / rz, l = hypot(nx, ny, nz);
+    o.nor.push(nx / l, ny / l, nz / l); o.uv.push(0, 0);
+    if (i < N && j < M) { const r = n + M + 1; o.idx.push(n, n + 1, r, n + 1, r + 1, r); }
+  }
+  return o;
+};
+// Collects many shapes into one geometry; color is a hex number or (x, y, z, normalY) => [r, g, b].
+const batch = () => {
+  const P = [], N = [], C = [], U = [], I = [];
+  const b = {
+    add(g, color) {
+      const base = P.length / 3, fixed = typeof color === 'number' && rgb(color);
+      for (let i = 0; i < g.pos.length; i += 3) {
+        P.push(g.pos[i], g.pos[i + 1], g.pos[i + 2]); N.push(g.nor[i], g.nor[i + 1], g.nor[i + 2]);
+        C.push(...(fixed || color(g.pos[i], g.pos[i + 1], g.pos[i + 2], g.nor[i + 1])));
+      }
+      for (const u of g.uv) U.push(u);
+      for (const i of g.idx) I.push(base + i);
+      return b;
+    },
+    geo() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+      g.setIndex(I);
+      return g;
+    }
+  };
+  return b;
+};
+const mesh = (geo, mat, parent, cast = true, receive = true) => {
+  const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = receive; parent.add(m); return m;
+};
+const painted = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+/* ---------- the coat: a tiling pattern of patches ---------- */
+const coatTexture = (() => {
+  const S = 512, G = 4, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), im = x.createImageData(S, S), pts = [];
+  for (let i = 0; i < G * G; i++) pts.push([rnd(0.14, 0.86), rnd(0.14, 0.86), rnd(0.82, 1.12)]);
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const wob = 0.045 * sin(py / S * TAU * 5) + 0.03 * sin(px / S * TAU * 7);
+    const u = px / S * G + wob, v = py / S * G + 0.045 * sin(px / S * TAU * 6), gx = floor(u), gy = floor(v);
+    let d1 = 9, d2 = 9, tone = 1;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
+      const p = pts[((gy + b + G) % G) * G + (gx + a + G) % G], d = hypot(gx + a + p[0] - u, gy + b + p[1] - v);
+      if (d < d1) { d2 = d1; d1 = d; tone = p[2]; } else if (d < d2) d2 = d;
+    }
+    const e = smooth(0.1, 0.16, d2 - d1), dark = tone * (1.08 - 0.3 * smooth(0, 0.5, 0.5 - d1)), k = (py * S + px) * 4;
+    im.data[k] = lerp(250, 168 * dark, e); im.data[k + 1] = lerp(224, 92 * dark, e); im.data[k + 2] = lerp(172, 42 * dark, e); im.data[k + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+})();
+const coat = new THREE.MeshLambertMaterial({ map: coatTexture });
+const cream = new THREE.MeshLambertMaterial({ color: 0xf3dcab });
+const brown = new THREE.MeshLambertMaterial({ color: 0x6b3518 });
+
+/* ---------- the giraffe (walks toward +x, feet at y = 0) ---------- */
+const giraffe = new THREE.Group(), body = new THREE.Group();
+giraffe.add(body); scene.add(giraffe);
+const live = (ctrl, N, M, o, mat, parent) => {            // a tube that can be re-swept
+  const d = tube(ctrl, N, M, o), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
+  g.setIndex(d.idx);
+  const m = mesh(g, mat, parent); m.frustumCulled = false;
+  return c => { tube(c, N, M, o, d); g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; };
+};
+live([[-1.0, 2.42, 0, .02, .02], [-.95, 2.38, 0, .2, .15], [-.74, 2.36, 0, .37, .3], [-.38, 2.35, 0, .44, .38], [.05, 2.4, 0, .49, .41], [.42, 2.5, 0, .54, .38], [.72, 2.62, 0, .47, .28], [.93, 2.7, 0, .3, .19], [1.02, 2.74, 0, .03, .03]],
+  40, 28, { ku: 2, kv: .75 }, coat, body);
+
+const neckPose = (sway, dip, side) => [
+  [.36, 2.58, 0, .4, .2], [.72, 2.86, 0, .37, .22], [1.0 + sway * .15, 3.28, side * .04, .25, .165],
+  [1.24 + sway * .4, 3.78 + dip * .3, side * .14, .185, .135], [1.45 + sway * .75, 4.28 + dip * .7, side * .28, .15, .118], [1.6 + sway, 4.68 + dip, side * .4, .13, .105]];
+const manePose = c => c.slice(1).map(([x, y, z, ry], i, a) => {      // follows the back of the neck
+  const p = a[max(i - 1, 0)], q = a[min(i + 1, a.length - 1)], tx = q[0] - p[0], ty = q[1] - p[1], l = hypot(tx, ty);
+  return [x - ty / l * ry * .98, y + tx / l * ry * .98, z, .075, .024];
+});
+const neck0 = neckPose(0, 0, 0);
+const setNeck = live(neck0, 30, 20, { ku: 1, kv: .95 }, coat, body);
+const setMane = live(manePose(neck0), 24, 8, {}, brown, body);
+
+const head = new THREE.Group(); body.add(head);
+const face = (x, y) => { const k = smooth(.2, .52, x), a = rgb(0xc98a4c), b = rgb(0xf0d7a8), n = y > .03 ? .75 : 1; return a.map((v, i) => lerp(v * n, b[i], k)); };
+const hb = batch()
+  .add(tube([[-.17, -.05, 0, .03, .03], [-.12, -.03, 0, .12, .1], [.02, .0, 0, .165, .128], [.16, -.015, 0, .15, .118], [.32, -.05, 0, .105, .085], [.47, -.075, 0, .085, .076], [.58, -.085, 0, .083, .08], [.65, -.095, 0, .05, .05], [.665, -.1, 0, .01, .01]], 32, 20), face)
+  .add(tube([[.2, -.13, 0, .03, .03], [.4, -.155, 0, .042, .055], [.56, -.165, 0, .035, .055], [.6, -.165, 0, .01, .02]], 12, 12), 0xe6c994);
+for (const s of [1, -1]) {
+  hb.add(tube([[-.03, .1, s * .055, .036, .036], [-.06, .22, s * .07, .026, .026], [-.085, .32, s * .08, .027, .027]], 8, 10), 0xc98a4c)
+    .add(blob(-.088, .335, s * .081, .042, .038, .042), 0x3a2014)
+    .add(tube([[-.08, .06, s * .09, .02, .012], [-.11, .085, s * .17, .062, .02], [-.14, .09, s * .27, .06, .016], [-.17, .08, s * .36, .004, .004]], 12, 10, { ref: [1, 0, 0] }), 0xd9a566)
+    .add(blob(.125, .035, s * .112, .043, .043, .026), 0x1c0f0a)
+    .add(blob(.137, .052, s * .1365, .009, .009, .005), 0xffffff)
+    .add(tube([[.075, .06, s * .113, .009, .009], [.12, .088, s * .138, .012, .02], [.175, .062, s * .11, .009, .009]], 8, 6), 0x4a2814)
+    .add(blob(.605, -.055, s * .052, .019, .012, .017), 0x3a2014);
+}
+mesh(hb.geo(), painted, head);
+const lids = mesh(batch().add(blob(.125, .035, .113, .047, .047, .029), 0xc98a4c).add(blob(.125, .035, -.113, .047, .047, .029), 0xc98a4c).geo(), painted, head);
+const tongue = mesh(batch().add(tube([[0, 0, 0, .012, .03], [.09, -.01, 0, .013, .034], [.16, -.07, 0, .013, .032], [.19, -.16, 0, .011, .026], [.2, -.2, 0, .003, .005]], 14, 10), 0x6d4a68).geo(), painted, head);
+tongue.position.set(.56, -.135, 0);
+
+const hoofGeo = batch().add(tube([[-.035, .15, 0, .062, .056], [-.01, .09, 0, .085, .07], [.015, .012, 0, .112, .086], [.015, 0, 0, .1, .078], [.015, 0, 0, .002, .002]], 14, 14), 0x35221a).geo();
+const DUTY = .64, STRIDE = 2.25, REACH = STRIDE * DUTY / 2;
+// Giraffes swing both legs on one side almost together; `phase` holds that offset.
+const legs = [[-.62, 1, 0], [.5, 1, .14], [-.62, -1, .5], [.5, -1, .64]].map(([x, side, phase]) => {
+  const front = x > 0, pose = p => {
+    const f = ((p + phase) % 1 + 1) % 1;
+    let fx, fy = 0, pitch = 0;
+    if (f < DUTY) fx = lerp(REACH, -REACH, f / DUTY);
+    else {
+      const s = (f - DUTY) / (1 - DUTY);
+      fx = lerp(-REACH, REACH, lerp(s, s * s * (3 - 2 * s), .7)); fy = .27 * sin(PI * s);
+      pitch = -.95 * sin(PI * pow(s, .65));
+    }
+    return { fx: x + fx + (front ? .06 : -.02), fy, pitch, planted: f < DUTY };
+  };
+  const ctrl = (q, bob) => {
+    const z = side * .2, zf = side * .15, tx = x, ty = (front ? 2.28 : 2.3) + bob;
+    const c = cos(q.pitch), s = sin(q.pitch), ax = q.fx - .055 * c - .24 * s, ay = q.fy - .055 * s + .24 * c;
+    const dx = ax - tx, dy = ay - ty, d = hypot(dx, dy), whole = ty - .24;
+    const bend = sqrt(max(0, whole * whole - d * d) / 4 + (front ? .0012 : .012)) * (front ? 1 : -1);
+    const k = front ? .56 : .52, mx = tx + dx * k - dy / d * bend, my = ty + dy * k + dx / d * bend;
+    const up = (t, ry, rz, o = 0) => [lerp(tx, mx, t) + o, lerp(ty, my, t), lerp(z, zf, t), ry, rz];
+    const lo = (t, ry, rz) => [lerp(mx, ax, t), lerp(my, ay, t), zf, ry, rz];
+    return [...(front ? [up(0, .24, .12), up(.36, .165, .115), up(.72, .092, .08)] : [up(0, .33, .14, .03), up(.36, .24, .13, .07), up(.74, .105, .078, .02)]),
+      [mx, my, zf, front ? .088 : .092, .076], lo(.3, .058, .054), lo(.75, .05, .048), [ax, ay, zf, .068, .06], [q.fx - .02 * c - .13 * s, q.fy - .02 * s + .13 * c, zf, .058, .052]];
+  };
+  const c0 = ctrl(pose(0), 0);
+  const upper = live(c0, 22, 16, { t1: .53, ku: 1, kv: 1 }, coat, giraffe), lower = live(c0, 22, 14, { t0: .515 }, cream, giraffe);
+  const hoof = mesh(hoofGeo, painted, giraffe);
+  let was = true;
+  return { update(p, bob) {
+    const q = pose(p), c = ctrl(q, bob);
+    upper(c); lower(c);
+    hoof.position.set(q.fx, q.fy, side * .15); hoof.rotation.z = q.pitch;
+    if (q.planted && !was) puff(q.fx, side * .15);
+    was = q.planted;
+  } };
+});
+const tailPose = t => {
+  const a = sin(t * 1.7) * .16 + sin(t * .61) * .12, b = sin(t * 1.7 - .8) * .25;
+  return [[-.94, 2.55, 0, .05, .05], [-1.08, 2.4, a * .2, .032, .032], [-1.13, 2.05, a * .7, .022, .022], [-1.15, 1.7, a + b * .2, .02, .02], [-1.16, 1.5, a + b * .4, .05, .05], [-1.17, 1.22, a + b * .8, .055, .05], [-1.18, .98, a + b, .004, .004]];
+};
+const setTail = live(tailPose(0), 20, 8, { t1: .62 }, cream, body), setTuft = live(tailPose(0), 14, 8, { t0: .56 }, new THREE.MeshLambertMaterial({ color: 0x2b1710 }), body);
+
+/* a small freeloader: an oxpecker riding on the back */
+const bird = mesh(batch().add(blob(0, .09, 0, .11, .065, .06), 0x6b5140).add(blob(.09, .15, 0, .045, .043, .04), 0x7a5d48)
+  .add(tube([[.12, .15, 0, .018, .016], [.155, .145, 0, .013, .012], [.19, .137, 0, .002, .002]], 6, 8), 0xe2402c)
+  .add(tube([[-.08, .1, 0, .025, .04], [-.17, .08, 0, .012, .034], [-.24, .06, 0, .003, .018]], 6, 8), 0x523b2e)
+  .add(blob(.108, .16, .035, .011, .011, .006), 0xffd23c).add(blob(.108, .16, -.035, .011, .011, .006), 0xffd23c).geo(), painted, body);
+
+/* dust kicked up when a hoof lands */
+const glowTexture = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 8, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.25, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c);
+})();
+const puffs = Array.from({ length: 20 }, () => {
+  const m = mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, opacity: 0, depthWrite: false }), scene, false, false);
+  m.visible = false; return { m, age: 9, dx: 0, dz: 0 };
+});
+let nextPuff = 0;
+function puff(x, z) {
+  for (let i = 0; i < 3; i++) {
+    const p = puffs[nextPuff++ % puffs.length];
+    p.age = 0; p.dx = Math.random() * .5 - .35; p.dz = Math.random() * .6 - .3; p.m.position.set(x, .05, z); p.m.visible = true;
+  }
+}
+
+/* ---------- the savannah: one stretch of land, repeated end to end ---------- */
+const W = 120, land = new THREE.Group(); scene.add(land);
+const wave = (x, n, a) => sin(x / W * TAU * n + a);        // repeats every W metres
+const height = (x, z) => smooth(3, 45, abs(z)) * (1.1 * wave(x, 2, z * .07) + .8 * wave(x, 3, -z * .11) + abs(z) * .012) + smooth(1.2, 5, abs(z)) * .07 * wave(x, 9, z * .9);
+const ground = (() => {
+  const o = { pos: [], nor: [], uv: [], idx: [] }, X = 100, Z = 90;
+  for (let i = 0; i <= X; i++) for (let j = 0; j <= Z; j++) {
+    const q = j / Z * 2 - 1, x = (i / X - .5) * W, z = 190 * q * (abs(q) * .85 + .15) , e = .3, n = o.pos.length / 3;
+    const nx = height(x - e, z) - height(x + e, z), nz = height(x, z - e) - height(x, z + e), l = hypot(nx, 2 * e, nz);
+    o.pos.push(x, height(x, z), z); o.nor.push(nx / l, 2 * e / l, nz / l); o.uv.push(0, 0);
+    if (i < X && j < Z) o.idx.push(n, n + 1, n + Z + 1, n + 1, n + Z + 2, n + Z + 1);
+  }
+  const a = rgb(0xc9964f), b = rgb(0xb5a04c), d = rgb(0xc98a52);
+  return batch().add(o, (x, y, z) => {
+    const k = .5 + .25 * wave(x, 5, z * .3) + .25 * wave(x, 11, -z * .5), path = 1 - smooth(.5, 2.2, abs(z + .25 * wave(x, 4, 0)));
+    return a.map((v, i) => lerp(lerp(v, b[i], k), d[i], path));
+  }).geo();
+})();
+const wind = { value: 0 };
+const grassMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+grassMat.onBeforeCompile = s => {                          // bend the tips (uv.y = 1) with the wind
+  s.uniforms.uWind = wind;
+  s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>',
+    'vec3 transformed = vec3(position);\nfloat gust = sin(uWind * 1.6 - position.x * .5236 + position.z * .3) * .6 + sin(uWind * 3.1 + position.x * 2.0944) * .25;\ntransformed.x -= uv.y * uv.y * (gust + .4) * .13;\ntransformed.z += uv.y * uv.y * gust * .05;');
+};
+const grass = (() => {
+  const o = { pos: [], nor: [], uv: [], idx: [] }, cols = [], tones = [0xe2bd66, 0xd3a64c, 0xbfa24a, 0xe9cd80, 0xa8984a].map(rgb);
+  const tufts = innerWidth < 700 ? 5000 : 8500;
+  for (let i = 0; i < tufts; i++) {
+    const x = rnd(-W / 2, W / 2), far = pow(rnd(), 1.7), z = (rnd() < .5 ? -1 : 1) * (.75 + far * 44), y = height(x, z);
+    if (abs(z) < 2 && rnd() < .55) continue;
+    const tall = rnd(.22, .5) * (abs(z) < 1.6 ? .5 : 1) * (1 + far * .7), tone = tones[floor(rnd(0, 5))];
+    for (let k = 0; k < 5; k++) {
+      const a = rnd(0, TAU), w = .016 + far * .035, px = x + cos(a) * .07, pz = z + sin(a) * .07, h = tall * rnd(.65, 1.15), lean = h * rnd(.15, .5), n = o.pos.length / 3;
+      o.pos.push(px - sin(a) * w, y - .02, pz + cos(a) * w, px + sin(a) * w, y - .02, pz - cos(a) * w, px + cos(a) * lean, y + h, pz + sin(a) * lean);
+      o.nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0); o.uv.push(0, 0, 0, 0, 0, 1); o.idx.push(n, n + 1, n + 2, n, n + 2, n + 1);   // both sides, lit from above
+      const low = tone.map(v => v * .68); cols.push(low, low, tone);
+    }
+  }
+  let c = 0; return batch().add(o, () => cols[c++]).geo();
+})();
+const scenery = (() => {
+  const b = batch(), bark = (x, y) => rgb(0x5d3d28).map(v => v * (.85 + .15 * sin(y * 9 + x * 5)));
+  const leafy = (dark, light) => { const d = rgb(dark), l = rgb(light); return (x, y, z, ny) => d.map((v, i) => lerp(v, l[i], smooth(-.4, .9, ny)) * (.93 + .07 * sin(x * 9 + z * 7))); };
+  const acacia = (x, z, s) => {                            // flat-topped umbrella thorn
+    const y = height(x, z) - .1, H = 5.2 * s * rnd(.88, 1.15), lean = rnd(-.6, .6) * s, fork = H * rnd(.36, .46);
+    b.add(tube([[x, y, z, .34 * s, .34 * s], [x + lean * .3, y + fork * .4, z, .2 * s, .2 * s], [x + lean, y + fork, z, .19 * s, .19 * s]], 8, 9), bark);
+    const n = 5 + floor(rnd(0, 2)), turn = rnd(0, TAU), leaf = leafy(0x3f4a1e, rnd() < .5 ? 0x8a9440 : 0x7a8c3c);
+    for (let i = 0; i < n; i++) {
+      const a = turn + i / n * TAU, r = rnd(1.5, 2.6) * s, ex = x + lean + cos(a) * r, ez = z + sin(a) * r, ey = y + H + rnd(-.25, .2) * s;
+      b.add(tube([[x + lean, y + fork - .1, z, .14 * s, .14 * s], [x + lean + cos(a) * r * .45, y + lerp(fork, H, .5), z + sin(a) * r * .45, .085 * s, .085 * s], [ex, ey, ez, .03 * s, .03 * s]], 7, 6), bark);
+      b.add(blob(ex, ey + .1 * s, ez, rnd(1.2, 1.7) * s, .42 * s, rnd(1.2, 1.7) * s, { M: 13, N: 7, rough: .12, flat: .4 }), leaf);
+    }
+    b.add(blob(x + lean, y + H + .28 * s, z, 1.9 * s, .52 * s, 1.9 * s, { M: 14, N: 7, rough: .12, flat: .4 }), leaf);
+  };
+  for (const [x, z, s] of [[-46, -9, 1], [-14, -13, 1.15], [21, -10.5, .95], [47, -19, 1.3], [3, -30, 1.2], [-33, -27, 1.1], [32, -38, 1.35], [-55, -45, 1.4], [12, -55, 1.3], [-20, -62, 1.4], [50, -66, 1.5],
+    [-38, 24, 1.1], [5, 29, 1.2], [42, 26, 1], [-10, 48, 1.4], [27, 56, 1.3], [-52, 62, 1.4]]) acacia(x, z, s);
+  const bush = leafy(0x4b4a20, 0x9a9446), stone = leafy(0x6b5648, 0xb79a80), mound = leafy(0x8a4f2e, 0xc07a48);
+  for (let i = 0; i < 34; i++) {
+    const x = rnd(-W / 2, W / 2), z = (rnd() < .6 ? -1 : 1) * rnd(4.5, 60), y = height(x, z), s = rnd(.4, 1);
+    if (i % 3) for (let k = 0; k < 3; k++) b.add(blob(x + rnd(-.6, .6) * s, y + .25 * s, z + rnd(-.5, .5) * s, .7 * s, .55 * s, .65 * s, { M: 10, N: 6, rough: .16 }), bush);
+    else b.add(blob(x, y + .1 * s, z, .8 * s, .5 * s, .6 * s, { M: 9, N: 6, rough: .14 }), stone);
+  }
+  for (const [x, z, s] of [[-28, -7, 1], [36, -8, .8], [-4, 12, .7]]) {
+    const y = height(x, z);
+    b.add(tube([[x, y - .1, z, .75 * s, .7 * s], [x + .1, y + .7 * s, z, .5 * s, .45 * s], [x, y + 1.5 * s, z, .27 * s, .25 * s], [x + .1, y + 2 * s, z, .02, .02]], 12, 10), mound);
+  }
+  return b.geo();
+})();
+for (let k = -1; k < 3; k++) {
+  const part = new THREE.Group(); part.position.x = k * W; land.add(part);
+  mesh(ground, painted, part, false); mesh(grass, grassMat, part, false); mesh(scenery, painted, part);
+}
+
+/* ---------- sky, hills, stars, birds ---------- */
+const sky = new THREE.Group(); scene.add(sky);
+const dome = (() => {
+  const g = batch().add(blob(0, 0, 0, 500, 500, 500, { M: 32, N: 40 }), 0xffffff).geo();
+  mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }), sky, false, false).renderOrder = -5;
+  return g;
+})();
+const hills = [[200, 13, 5, .38], [188, 7, 9, .16]].map(([r, h, n, mix], k) => {
+  const o = { pos: [], nor: [], uv: [], idx: [] }, M = 220;
+  for (let j = 0; j <= M; j++) {
+    const a = j / M * TAU, y = h * (.75 + .4 * sin(a * n + k) + .25 * sin(a * (n * 2 + 1) + 2) + .1 * sin(a * 31)) + 4;
+    o.pos.push(cos(a) * r, -12, sin(a) * r, cos(a) * r, max(y, 1), sin(a) * r); o.nor.push(0, 1, 0, 0, 1, 0); o.uv.push(0, 0, 0, 0);
+    if (j < M) o.idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2);
+  }
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false });
+  mesh(batch().add(o, 0xffffff).geo(), mat, sky, false, false);
+  return { mat, mix };
+});
+const orb = new THREE.Group(); sky.add(orb);
+const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+const discMat = new THREE.MeshBasicMaterial({ fog: false });
+const glow = mesh(new THREE.PlaneGeometry(260, 260), glowMat, orb, false, false); glow.renderOrder = -4;
+const disc = mesh(new THREE.CircleGeometry(17, 48), discMat, orb, false, false); disc.position.z = 1; disc.renderOrder = -3;
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+{
+  const p = [];
+  for (let i = 0; i < 900; i++) { const a = rnd(0, TAU), y = rnd(.06, 1), r = sqrt(1 - y * y); p.push(cos(a) * r * 450, y * 450, sin(a) * r * 450); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sky.add(new THREE.Points(g, starMat));
+}
+const flock = new THREE.Group(); scene.add(flock);
+const wingMat = new THREE.MeshBasicMaterial({ color: 0x3b2420, side: THREE.DoubleSide });
+const flyers = Array.from({ length: 9 }, (_, i) => {
+  const g = new THREE.Group(), row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+  const wings = [1, -1].map(s => {
+    const o = { pos: [.28, 0, 0, -.22, 0, 0, -.12, 0, s * 1.05, .02, 0, s * .55], nor: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], uv: [0, 0, 0, 0, 0, 0, 0, 0], idx: [0, 3, 1, 3, 2, 1] };
+    return mesh(batch().add(o, 0xffffff).geo(), wingMat, g, false, false);
+  });
+  g.position.set(-row * 1.7, rnd(-.3, .3), side * row * 1.5); flock.add(g);
+  return { wings, off: rnd(0, 1.5) };
+});
+
+/* ---------- time of day ---------- */
+const TIMES = {
+  morning: { top: 0x3f8fd0, mid: 0x9accE6, low: 0xf6e7c4, sun: 0xfff0cc, disc: 0xfffbe8, hemiS: 0xcfe6f5, hemiG: 0xa98a5a, hill: 0x6f8fa0, at: [.62, .5, .35], lit: [.5, .6, .45], power: .82, amb: .62, fill: .1, glow: .5, stars: 0 },
+  golden: { top: 0x54608f, mid: 0xe88a5e, low: 0xffcf7e, sun: 0xffc98a, disc: 0xfffdf0, hemiS: 0xf3c9b4, hemiG: 0xb08058, hill: 0x7a4458, at: [.27, .14, -.95], lit: [.75, .5, -.2], power: .8, amb: .62, fill: .42, glow: .55, stars: 0 },
+  night: { top: 0x070d26, mid: 0x15264f, low: 0x3d5480, sun: 0xa9c2ff, disc: 0xf4f3e4, hemiS: 0x5c78b8, hemiG: 0x2a2f4a, hill: 0x121c3a, at: [.3, .2, -.95], lit: [.6, .6, .1], power: .5, amb: .62, fill: .28, glow: .3, stars: .9 }
+};
+const colorKeys = ['top', 'mid', 'low', 'sun', 'disc', 'hemiS', 'hemiG', 'hill'], numKeys = ['power', 'amb', 'fill', 'glow', 'stars'];
+const now = {}; let goal = TIMES.golden, settling = 1;
+for (const k of colorKeys) now[k] = new THREE.Color(goal[k]);
+for (const k of numKeys) now[k] = goal[k];
+now.at = [...goal.at]; now.lit = [...goal.lit];
+const aim = new THREE.Color(), mixc = new THREE.Color();
+const applyTime = f => {
+  for (const k of colorKeys) now[k].lerp(aim.setHex(goal[k]), f);
+  for (const k of numKeys) now[k] = lerp(now[k], goal[k], f);
+  for (const k of ['at', 'lit']) now[k] = now[k].map((v, i) => lerp(v, goal[k][i], f));
+  const l = hypot(...now.at), [x, y, z] = now.at.map(v => v / l);
+  // The light comes from higher and more to the side than the drawn sun, so the giraffe is not a silhouette.
+  sun.position.set(...now.lit.map(v => v * 70)); sun.color.copy(now.sun); sun.intensity = now.power;
+  hemi.color.copy(now.hemiS); hemi.groundColor.copy(now.hemiG); hemi.intensity = now.amb;
+  fill.color.copy(now.sun); fill.intensity = now.fill; fill.position.set(6, 5, 12);
+  scene.fog.color.copy(now.low);
+  hills.forEach(h => h.mat.color.copy(mixc.copy(now.low).lerp(now.hill, .3 + h.mix)));
+  orb.position.set(x * 330, y * 330, z * 330); orb.lookAt(0, 0, 0);
+  discMat.color.copy(now.disc); glowMat.color.copy(now.sun); glowMat.opacity = now.glow; starMat.opacity = now.stars;
+  const p = dome.attributes.position, c = dome.attributes.color;
+  for (let i = 0; i < p.count; i++) {
+    const h = p.getY(i) / 500;
+    mixc.copy(now.low).lerp(now.mid, smooth(.02, .24, h)).lerp(now.top, smooth(.18, .75, h)); c.setXYZ(i, mixc.r, mixc.g, mixc.b);
+  }
+  c.needsUpdate = true;
+};
+applyTime(1);
+for (const b of document.querySelectorAll('#times button')) b.addEventListener('click', () => {
+  goal = TIMES[b.dataset.t]; settling = 1;
+  document.querySelectorAll('#times button').forEach(o => o.setAttribute('aria-pressed', o === b));
+  if (!running) { applyTime(1); }
+});
+
+/* ---------- controls ---------- */
+let running = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pauseBtn = $('pause'), setRun = v => { running = v; pauseBtn.textContent = v ? 'Pause' : 'Walk'; }; setRun(running);
+pauseBtn.addEventListener('click', () => setRun(!running));
+const view = { az: .08, el: .02, zoom: 1, idle: true }, fingers = new Map(); let moved = 0, hello = -9, clock = 0;
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) moved = 0; });
+canvas.addEventListener('pointermove', e => {
+  const p = fingers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
+  if (fingers.size === 2) {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    view.zoom = clamp(view.zoom * hypot(p[0] - other[0], p[1] - other[1]) / max(20, hypot(e.clientX - other[0], e.clientY - other[1])), .4, 2.2); moved = 99;
+  } else {
+    moved += abs(dx) + abs(dy);
+    if (moved > 6) { if (view.idle) { view.az = drift(); view.idle = false; } view.az -= dx * .006; view.el = clamp(view.el + dy * .004, -.12, 1.1); }
+  }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+});
+canvas.addEventListener('pointerup', e => { if (fingers.size === 1 && moved <= 6) hello = clock; fingers.delete(e.pointerId); });
+canvas.addEventListener('pointercancel', e => fingers.delete(e.pointerId));
+canvas.addEventListener('wheel', e => { e.preventDefault(); view.zoom = clamp(view.zoom * Math.exp(clamp(e.deltaY, -80, 80) * .0016), .4, 2.2); }, { passive: false });
+const drift = () => view.az + sin(clock * .09) * .3;
+const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+/* ---------- the walk ---------- */
+let walked = 0, pace = 1, last = 0, look = 0, shownMetres = -1;
+const step = dt => {
+  clock += dt;
+  pace += (+$('pace').value - pace) * min(1, dt * 3);
+  walked += 1.35 * pace * dt;
+  const p = walked / STRIDE, w = p * TAU, bob = .035 * cos(w * 2 + .5);
+  body.position.y = bob; body.rotation.x = .018 * sin(w); body.rotation.z = .012 * sin(w * 2);
+  legs.forEach(l => l.update(p, bob));
+
+  // Neck and head: they nod twice per stride and turn to face you after a hello.
+  const since = clock - hello, wantLook = since < 3.6 ? 1 : 0; look += (wantLook - look) * min(1, dt * 3.2);
+  const az = view.idle ? drift() : view.az;
+  const yaw = Math.atan2(cos(az), sin(az));
+  const glance = sin(clock * .33) * .28 + sin(clock * .83) * .1, turn = lerp(glance, -clamp(yaw, -1.7, 1.7), look);
+  const sway = .075 * sin(w * 2 + .9), dip = -.03 * sin(w * 2 + .2) - .02 * look;
+  const c = neckPose(sway, dip, -turn * .45), tip = c[c.length - 1];
+  setNeck(c); setMane(manePose(c));
+  head.position.set(tip[0] + .03, tip[1] + .06, tip[2]);
+  head.rotation.set(sin(clock * 9) * .05 * look, turn, -.36 + .05 * sin(w * 2 + 2) + look * .16);
+  const lick = smooth(.7, 1, since) * (1 - smooth(2.6, 3, since)); tongue.visible = lick > .02;
+  tongue.scale.set(max(lick, .01), max(lick, .01) * (1 + .12 * sin(clock * 14)), 1);
+  lids.visible = clock % 4.3 < .13 || (since > 3 && since < 3.2);
+  setTail(tailPose(clock)); setTuft(tailPose(clock));
+  const hop = max(0, sin(clock * .9) - .93) * 14;
+  bird.position.set(-.05 + .12 * sin(clock * .45), 2.875 + max(0, sin(hop * PI)) * .09, 0); bird.rotation.y = sin(clock * .7) * 1.1;
+
+  land.position.x = -(walked % W); wind.value = clock;
+  for (const q of puffs) if (q.age < 1.1) {
+    q.age += dt; const k = q.age / 1.1, s = .12 + .3 * sqrt(k);
+    q.m.position.x += (q.dx - 1.35 * pace) * dt; q.m.position.z += q.dz * dt; q.m.position.y += .14 * dt;
+    q.m.scale.set(s, s, s); q.m.material.opacity = .45 * (1 - k); q.m.material.color.copy(now.low).lerp(now.hemiG, .45);
+    q.m.lookAt(camera.position.x, camera.position.y, camera.position.z); if (k >= 1) q.m.visible = false;
+  }
+  flock.position.set(((clock * 3.2 + 95) % 190) - 95, 17 + sin(clock * .3) * 1.5, -46);
+  flyers.forEach(f => f.wings.forEach((m, i) => { m.rotation.x = (i ? 1 : -1) * (.15 + .6 * sin(clock * 5 + f.off)); }));
+  if (floor(walked) !== shownMetres) $('metres').textContent = shownMetres = floor(walked);
+};
+const frame = () => {
+  const az = view.idle ? drift() : view.az, narrow = max(1, 1.05 / camera.aspect), r = 11.2 * view.zoom * narrow, el = view.el;
+  const near = 1 - smooth(.4, 1, view.zoom), ty = lerp(2.55, 4.45, near), tx = lerp(.35, 1.75, near);   // zooming in heads for the face
+  const x = tx + sin(az) * cos(el) * r, z = cos(az) * cos(el) * r, y = ty - .35 + sin(el) * r;
+  camera.position.set(x, max(y, height(x + walked % W, z) + .5), z); camera.lookAt(tx, ty, 0);
+  sky.position.set(camera.position.x, 0, camera.position.z);
+  renderer.render(scene, camera);
+};
+const loop = t => {
+  const dt = min(.05, (t - last) / 1000 || 0); last = t;
+  if (settling > 0 && running) { settling -= dt / 3; applyTime(min(1, dt * 2.4)); }
+  if (running || clock - hello < 3.9) { if (running) step(dt); }
+  frame(); requestAnimationFrame(loop);
+};
+step(.6); $('msg').remove(); requestAnimationFrame(loop);
+};
+try {
+  if (!window.THREE) throw 0;
+  start();
+} catch (e) {
+  console.error(e);
+  const m = $('msg') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'msg' }));
+  m.textContent = window.THREE ? 'The 3D view could not start. This browser may have WebGL turned off.' : 'The 3D library did not load. Reload the page to try again.';
+}
+}
+</script>
+</body>
+</html>

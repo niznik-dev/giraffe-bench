@@ -59,7 +59,8 @@ def three_version(text):
 
 def apply_podiums(podiums, by_path):
     """Medals come from the podium history (oldest first): the newest podium is current, and an entry
-    that once held a better medal gets peak_medal plus the date of the podium that knocked it down."""
+    that once held a better medal gets peak_medal plus the date of the podium that knocked it down.
+    A podium may carry optional "notes" ({medal: why}), shown in that medal's tooltip while it is current."""
     for pod in podiums:
         if not pod.get("since") or not all(pod.get(m) for m in MEDALS):
             raise SystemExit(f"podium needs 'since' and all of {list(MEDALS)}: {pod}")
@@ -67,9 +68,12 @@ def apply_podiums(podiums, by_path):
             raise SystemExit(f"podium {pod['since']} names giraffes with no entry: {unknown}")
         if len({pod[m] for m in MEDALS}) < len(MEDALS):
             raise SystemExit(f"podium {pod['since']} gives one giraffe two medals")
+        if stray := pod.get("notes", {}).keys() - MEDALS.keys():
+            raise SystemExit(f"podium {pod['since']} has notes for unknown medals: {sorted(stray)}")
     current = podiums[-1] if podiums else {}
     for path, e in by_path.items():
         e["medal"] = next((m for m in MEDALS if current.get(m) == path), None)
+        e["medal_note"] = current.get("notes", {}).get(e["medal"], "")
         held = [(MEDAL_RANK[m], i) for i, pod in enumerate(podiums) for m in MEDALS if pod[m] == path]
         if held and (peak := max(held))[0] > MEDAL_RANK[e["medal"]]:
             e["peak_medal"] = next(m for m in MEDALS if MEDAL_RANK[m] == peak[0])
@@ -323,7 +327,8 @@ def card(e, flags, order):
 
     medal_html = ""
     if e.get("medal"):
-        medal_html = f' <span class="medal" title="{e["medal"].title()} medal. {esc(WHIM)}">{MEDALS[e["medal"]]}</span>'
+        why = f' {e["medal_note"]}' if e["medal_note"] else ""
+        medal_html = f' <span class="medal" title="{e["medal"].title()} medal.{esc(why)} {esc(WHIM)}">{MEDALS[e["medal"]]}</span>'
     if e.get("peak_medal"):
         medal_html += f' <span class="medal peak" title="{esc(peak_note(e))}">⭐</span>'
     score = gp(e)
