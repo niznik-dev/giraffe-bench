@@ -85,6 +85,7 @@ for the original idea of testing models on 3D creation.
 | claude-sonnet-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-sonnet-5-6/2026-12-21_medium.html) | **+5** | +🦵🚶🤸🦴🦒🌅 −😱 | 👀 |
 | claude-opus-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-opus-5-6/2026-12-21_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 |
 | claude-sonnet-5-6 | max | 2026-12-21 | [2026-12-21_max.html](claude-sonnet-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 📹 |
+| claude-opus-5-6 | max | 2026-12-21 | [2026-12-21_max.html](claude-opus-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 

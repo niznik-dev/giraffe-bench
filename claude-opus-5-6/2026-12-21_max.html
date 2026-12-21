@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Giraffe on the savannah</title>
+<meta name="claude:search" content="A real-time 3D animation of a giraffe walking across an African savannah, built with Three.js. Drag to orbit, zoom, switch camera views, slide the time of day from dawn to night, pause, or tap the giraffe to say hi. Golden grass, acacia trees, a snow-capped mountain and a low sun. Also known as: giraffe walk cycle, safari scene, WebGL nature animation.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff5df;--pane:rgba(43,27,15,.74);--on:#ffc862;--on-ink:#35200d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--ink);font:500 16px/1.35 "National Park",ui-rounded,"Trebuchet MS",system-ui,sans-serif;
+  background:linear-gradient(#41639b,#d9a588 45%,#ffc06a 61%,#a9803f 61.5%,#5d4420)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+canvas:active{cursor:grabbing}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#note{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:9px 16px;width:max-content;max-width:calc(100% - 32px);
+  text-align:center;text-wrap:balance;background:var(--pane);border-radius:12px;transition:opacity .8s;pointer-events:none}
+#note.off{opacity:0}
+#bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px 10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  width:max-content;max-width:min(calc(100% - 24px),760px);padding:6px;background:var(--pane);border-radius:16px}
+#views{display:flex}
+button{min-height:44px;padding:0 14px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:rgba(255,236,200,.14)}
+button[aria-pressed=true]{background:var(--on);color:var(--on-ink);font-weight:700}
+#play{min-width:76px}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+#clock{display:flex;align-items:center;gap:10px;padding:0 12px 0 4px}
+#clock output{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;width:190px;height:44px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#2b3566,#f0a07c 8%,#8fc1e6 22%,#7db4e2 55%,#ffc06a 74%,#d9604f 82%,#1c2b52 92%)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#2b3566,#f0a07c 8%,#8fc1e6 22%,#7db4e2 55%,#ffc06a 74%,#d9604f 82%,#1c2b52 92%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-7px;border-radius:50%;background:var(--ink);border:3px solid #7a4a1c}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid #7a4a1c}
+@media(max-width:560px){#bar{width:calc(100% - 24px);justify-content:space-between}#clock{flex:1 0 100%;padding:0 8px}input[type=range]{flex:1;width:auto}button{padding:0 11px}}
+@media(max-height:430px){#note{display:none}}
+</style>
+</head>
+<body>
+<h1 class="sr">Giraffe on the savannah</h1>
+<canvas id="view" tabindex="0" role="img" aria-label="A giraffe strolling through golden savannah grass, with acacia trees and a snow-capped mountain behind her. Arrow keys turn the camera, plus and minus zoom, Enter says hi to the giraffe."></canvas>
+<p id="note" role="status">Waking the giraffe…</p>
+<div id="bar">
+  <button id="play" type="button">Pause</button>
+  <div id="views" role="group" aria-label="Camera view">
+    <button type="button" data-view="stroll" aria-pressed="true">Stroll</button>
+    <button type="button" data-view="grass" aria-pressed="false">Low</button>
+    <button type="button" data-view="face" aria-pressed="false">Face</button>
+    <button type="button" data-view="follow" aria-pressed="false">Follow</button>
+  </div>
+  <label id="clock"><output id="hour" for="time">5:30 pm</output><input id="time" type="range" min="5.25" max="21" step="0.05" value="17.5" aria-label="Time of day"></label>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), note = $('note');
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const fract = x => x - Math.floor(x), wrap = (x, L) => ((x % L) + L) % L;
+const random = seed => () => {
+  seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
+/* ================= How she walks =================
+   Numbers measured from real giraffes: 1.2 m/s, a 2.3 m stride, feet on the ground about 68% of the time,
+   and each front foot landing just after the hind foot on the same side. */
+const STRIDE = 2.3, PERIOD = 1.92, SPEED = STRIDE / PERIOD;
+const DUTY_FRONT = .70, DUTY_HIND = .655, COUPLET = .14;
+const LAP = 640;                       // the savannah repeats after this many metres
+
+function main() {
+const T = THREE, V3 = T.Vector3;
+const phone = matchMedia('(pointer: coarse)').matches;
+const canvas = $('view');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .1, 1500);
+
+/* ================= Shared light and air ================= */
+const U = { uTime: { value: 0 }, uTravel: { value: 0 }, uSun: { value: new V3(0, 1, 0) }, uSunCol: { value: new T.Color() },
+  uZen: { value: new V3() }, uMid: { value: new V3() }, uHor: { value: new V3() }, uGlow: { value: new V3() }, uGlowAmt: { value: 1 },
+  uHill: { value: new V3() }, uCloud: { value: new V3() }, uShade: { value: new V3() }, uStars: { value: 0 }, uDisc: { value: 1 }, uHaze: { value: .0031 }, uEye: { value: camera.position } };
+const rgb = h => { const c = new T.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+
+// Rolling ground: the same waves drive the shader and the hooves.
+const WAVES = [[1.5, 4, .021, .3], [1.0, 9, -.035, 1.9], [.45, 17, .06, 4.1], [.16, 37, -.13, 2.2]];
+const ground = (x, z) => WAVES.reduce((s, [a, n, k, p]) => s + a * Math.sin(x * n * TAU / LAP + z * k + p), 0) * lerp(.05, 1, smooth(6, 60, Math.abs(z)));
+
+const EASE = 'float ease(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}'; // like smoothstep, but may run downhill
+const GLSL = EASE + `
+uniform vec3 uSun,uSunCol,uZen,uMid,uHor,uGlow; uniform float uGlowAmt,uHaze,uTime,uTravel;uniform vec3 uEye;
+float h21(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// value noise over the ground that joins up where the savannah repeats
+float wn(vec2 w,float s){vec2 p=w*s,i=floor(p),f=fract(p);float P=${LAP}.*s;f=f*f*(3.-2.*f);float a=mod(i.x,P),b=mod(i.x+1.,P);
+  return mix(mix(h21(vec2(a,i.y)),h21(vec2(b,i.y)),f.x),mix(h21(vec2(a,i.y+1.)),h21(vec2(b,i.y+1.)),f.x),f.y);}
+float ground(vec2 p){float s=0.;${WAVES.map(([a, n, k, p]) => `s+=${a.toFixed(3)}*sin(p.x*${(n * TAU / LAP).toFixed(7)}+p.y*(${k.toFixed(4)})+${p.toFixed(3)});`).join('')}
+  return s*mix(.05,1.,ease(6.,60.,abs(p.y)));}
+// 1 on the bare game trail she follows, 0 in the grass
+float trail(vec2 w){float c=.2*sin(w.x*${(23 * TAU / LAP).toFixed(6)})+.1*sin(w.x*${(61 * TAU / LAP).toFixed(6)});return 1.-ease(.42,1.05,abs(w.y-c)+(wn(w,1.)-.5)*.55);}
+// sky colour in direction d, as shown on screen; distant things fade into it
+vec3 skyTint(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uMid,ease(0.,.17,h));c=mix(c,uZen,ease(.07,.64,h));
+  float s=max(dot(d,uSun),0.),g=.5*pow(s,5.)+.5*pow(s,36.);return mix(c,uGlow,clamp(g*uGlowAmt*(1.-.55*ease(0.,.6,h)),0.,1.));}`;
+const HAZE = `{vec3 a=(vec4(-vViewPosition,0.)*viewMatrix).xyz;float r=length(a);a/=r;
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,skyTint(normalize(vec3(a.x,abs(a.y)*.35+.012,a.z))),1.-exp(-pow(r*uHaze,1.35)));}`;
+// sunlight glowing through leaves and grass when you look towards the sun
+const GLOW = k => `{vec3 a=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz);float b=max(dot(a,uSun),0.);reflectedLight.directDiffuse*=1.+${k}*(.12+b*b*b);}`;
+
+// Adds our own code to a built-in material, so it keeps Three's lights and shadows.
+function dress(mat, name, o) {
+  mat.name = name;
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    const put = (src, chunk, code, whole) => code ? src.replace(`#include <${chunk}>`, () => whole ? code : `#include <${chunk}>\n${code}`) : src;
+    let v = put(s.vertexShader, 'common', GLSL + (o.vHead || '')), f = put(s.fragmentShader, 'common', GLSL + (o.fHead || ''));
+    v = put(v, 'beginnormal_vertex', o.vNormal, true); v = put(v, 'begin_vertex', o.vBegin, o.vWhole);
+    f = put(f, 'color_fragment', o.fColor); f = put(f, 'normal_fragment_begin', o.fNormal, true);
+    f = put(f, 'roughnessmap_fragment', o.fRough); f = put(f, 'lights_fragment_end', o.fLight); f = put(f, 'fog_fragment', HAZE);
+    s.vertexShader = v; s.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => name;
+  return mat;
+}
+// Two-sided leaves and hair should not go dark on the back.
+const NOFLIP = 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;';
+
+const sun = new T.DirectionalLight('#ffffff', 4), fill = new T.DirectionalLight('#ffffff', 1), air = new T.HemisphereLight('#ffffff', '#ffffff', 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 15, bottom: -15, near: 1, far: 140 });
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias = -.0006;
+sun.shadow.normalBias = .05;
+scene.add(sun, sun.target, fill, air);
+
+/* ================= Small geometry helpers ================= */
+const shape = () => ({ p: [], n: [], c: [], i: [] });
+function geometry(s, extra) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(s.n, 3));
+  if (s.c.length) g.setAttribute('color', new T.Float32BufferAttribute(s.c, 3));
+  if (s.i.length) g.setIndex(s.i);
+  for (const k in extra) g.setAttribute(k, extra[k]);
+  return g;
+}
+// A tapering tube along a list of points.
+function tube(s, pts, radius, sides, colour, flat = 1) {
+  const a = new V3(.31, .17, .93), b = new V3(), t = new V3(), n = new V3(), base = s.p.length / 3;
+  pts.forEach((q, k) => {
+    t.subVectors(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)]).normalize();
+    a.addScaledVector(t, -a.dot(t)).normalize(); b.crossVectors(t, a);
+    const r = radius(k / (pts.length - 1)), c = colour && colour(k / (pts.length - 1));
+    for (let j = 0; j <= sides; j++) {
+      const h = j / sides * TAU; n.set(0, 0, 0).addScaledVector(a, Math.cos(h)).addScaledVector(b, Math.sin(h) * flat);
+      s.p.push(q.x + n.x * r, q.y + n.y * r, q.z + n.z * r); n.normalize(); s.n.push(n.x, n.y, n.z); if (c) s.c.push(c.r, c.g, c.b);
+      if (k && j) { const i = base + k * (sides + 1) + j; s.i.push(i - sides - 2, i - sides - 1, i - 1, i - 1, i - sides - 1, i); }
+    }
+  });
+}
+function blob(s, x, y, z, rx, ry, rz, colour, wide = 12, high = 8) { // an egg
+  const c = new T.Color(colour), base = s.p.length / 3, n = new V3();
+  for (let j = 0; j <= high; j++) for (let i = 0; i <= wide; i++) {
+    const a = i / wide * TAU, b = j / high * Math.PI;
+    n.set(Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b));
+    s.p.push(x + n.x * rx, y + n.y * ry, z + n.z * rz);
+    n.set(n.x / rx, n.y / ry, n.z / rz).normalize();
+    s.n.push(n.x, n.y, n.z);
+    s.c.push(c.r, c.g, c.b);
+    if (i && j) { const k = base + j * (wide + 1) + i; s.i.push(k - wide - 2, k - wide - 1, k - 1, k - 1, k - wide - 1, k); }
+  }
+}
+
+/* ================= The giraffe: skeleton =================
+   x is forward, y is up, z is to her right. Metres. */
+const TILT = .49, ct = Math.cos(TILT), st = Math.sin(TILT);          // how far her nose points below level
+const J = { pelvis: [-.62, 2.08, 0], chest: [.25, 2.2, 0], neck1: [.55, 2.42, 0], neck2: [.80, 2.80, 0], neck3: [1.01, 3.14, 0], neck4: [1.20, 3.47, 0], neck5: [1.37, 3.79, 0], head: [1.51, 4.07, 0],
+  tail1: [-.955, 2.27, 0], tail2: [-1.04, 2.07, 0], tail3: [-1.075, 1.86, 0], tail4: [-1.08, 1.65, 0], tail5: [-1.075, 1.44, 0],
+  F0: [.44, 2.5, .14], F1: [.50, 1.66, .19], F2: [.52, .90, .185], F3: [.51, .24, .185],       // shoulder, elbow, wrist ("front knee"), fetlock
+  H0: [-.66, 2.02, .14], H1: [-.42, 1.52, .2], H2: [-.76, .92, .18], H3: [-.70, .25, .18] };   // hip, stifle, hock, fetlock
+const onFace = (x, y, z = 0) => [J.head[0] + x * ct + y * st, J.head[1] - x * st + y * ct, z];  // along the nose, up from it, sideways
+J.jaw = onFace(.07, -.05);
+const names = ['pelvis', 'chest', 'neck1', 'neck2', 'neck3', 'neck4', 'neck5', 'head', 'jaw', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
+const parentOf = { neck1: 'chest', neck2: 'neck1', neck3: 'neck2', neck4: 'neck3', neck5: 'neck4', head: 'neck5', jaw: 'head', tail1: 'pelvis', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3', tail5: 'tail4' };
+for (const leg of ['FR', 'FL', 'HR', 'HL']) for (let i = 0; i < 4; i++) names.push(leg + i);
+const rest = n => { if (J[n]) return J[n]; const [x, y, z] = J[n[0] + n[2]]; return [x, y, n[1] === 'L' ? -z : z]; };
+const giraffe = new T.Group(), bone = {}, boneId = {};
+names.forEach((n, i) => { const b = bone[n] = new T.Bone(), p = rest(n), q = parentOf[n] ? rest(parentOf[n]) : [0, 0, 0]; b.name = n; boneId[n] = i;
+  b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); (parentOf[n] ? bone[parentOf[n]] : giraffe).add(b); });
+giraffe.updateMatrixWorld(true);
+const skeleton = new T.Skeleton(names.map(n => bone[n]));
+
+/* ================= The giraffe: clay =================
+   Her body is one smooth surface melted together from simple lumps (a signed distance field). Each lump belongs to a bone. */
+const lumps = [];
+function lump(q, k, sigma) { Object.assign(q, { k, sigma }); lumps.push(q); }
+const limb = (bones, a, b, ra, rb, k = .05, sz = 1, bulge = 0, sigma = .035) => { // tapered capsule, flattened sideways by sz
+  const r = Math.max(ra, rb) + bulge + .3;
+  lump({ kind: 0, bones, a, d: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2, ra, rb, sz, bulge,
+    lo: [0, 1, 2].map(i => Math.min(a[i], b[i]) - r), hi: [0, 1, 2].map(i => Math.max(a[i], b[i]) + r) }, k, sigma);
+};
+const egg = (bones, c, r, k = .05, turn = 0, sigma = .035) => {
+  const m = Math.max(...r) + .3;
+  lump({ kind: 1, bones, a: c, r, co: Math.cos(turn), si: Math.sin(turn), lo: c.map(v => v - m), hi: c.map(v => v + m) }, k, sigma);
+};
+const F = (x, y, z) => onFace(x, y, z), TRUNK = ['trunk'];
+// trunk
+egg(TRUNK, [.27, 2.16, 0], [.62, .52, .315], .2, .12, .08);
+egg(TRUNK, [-.24, 2.08, 0], [.60, .40, .315], .24, .05, .08);
+egg(TRUNK, [-.64, 2.10, 0], [.36, .35, .27], .22, 0, .08);
+limb(TRUNK, [.50, 2.52, 0], [-.42, 2.36, 0], .22, .13, .2, .62, 0, .08);
+limb(['chest'], [.62, 2.28, 0], [.70, 2.02, 0], .24, .15, .2, .85, 0, .08);
+// neck
+limb(['neck1'], [.52, 2.40, 0], J.neck2, .36, .262, .22, .72, 0, .09);
+limb(['neck2'], J.neck2, J.neck3, .262, .205, .1, .72, 0, .09);
+limb(['neck3'], J.neck3, J.neck4, .205, .170, .08, .74, 0, .09);
+limb(['neck4'], J.neck4, J.neck5, .170, .148, .06, .76, 0, .08);
+limb(['neck5'], J.neck5, J.head, .148, .128, .06, .8, 0, .06);
+// front leg (the left one is its mirror image)
+limb(['F0'], [.47, 2.34, .14], [.50, 1.70, .19], .21, .112, .14, .72, 0, .07);
+limb(['F1'], [.50, 1.70, .19], [.52, .94, .185], .108, .060, .07, .86, .012, .035);
+egg(['F1', 'F2'], [.533, .905, .185], [.074, .098, .064], .05);
+limb(['F2'], [.52, .88, .185], [.51, .28, .185], .053, .046, .04, .86);
+egg(['F2', 'F3'], [.505, .238, .185], [.062, .066, .054], .04);
+limb(['F3'], [.51, .235, .185], [.565, .105, .185], .047, .062, .04);
+limb(['F3'], [.565, .085, .185], [.605, .035, .185], .074, .084, .03);
+// hind leg
+limb(['H0'], [-.63, 2.04, .12], [-.46, 1.56, .19], .28, .150, .16, .68, 0, .07);
+limb(['H0', 'H1'], [-.80, 1.98, .11], [-.64, 1.34, .175], .17, .072, .14, .72, 0, .06);
+limb(['H1'], [-.45, 1.55, .195], [-.745, .96, .18], .128, .056, .08, .8, .01, .035);
+egg(['H1', 'H2'], [-.765, .925, .18], [.072, .092, .058], .05);
+limb(['H1', 'H2'], [-.775, .95, .18], [-.832, 1.035, .18], .042, .026, .05);
+limb(['H2'], [-.755, .90, .18], [-.70, .29, .18], .055, .046, .04, .86);
+egg(['H2', 'H3'], [-.70, .245, .18], [.062, .066, .054], .04);
+limb(['H3'], [-.695, .24, .18], [-.64, .105, .18], .047, .062, .04);
+limb(['H3'], [-.64, .085, .18], [-.60, .035, .18], .074, .084, .03);
+// head
+egg(['head'], F(.055, .05), [.155, .128, .102], .08, -TILT);
+limb(['head'], F(.10, .045), F(.41, -.002), .104, .060, .06, .80);
+egg(['head'], F(.49, -.012), [.095, .062, .060], .05, -TILT);
+egg(['head'], F(.555, -.034), [.040, .038, .046], .04, -TILT);
+egg(['head'], F(.17, .132), [.075, .042, .042], .05, -TILT);
+egg(['head'], F(.20, .088, .070), [.062, .034, .034], .04, -TILT);
+egg(['head'], F(.10, -.035, .040), [.12, .085, .048], .05, -TILT);
+limb(['jaw'], F(.12, -.085), F(.44, -.072), .046, .029, .035, .95);
+egg(['jaw'], F(.475, -.076), [.045, .026, .034], .03, -TILT);
+limb(['head'], F(.045, .14, .045), F(-.045, .325, .062), .034, .023, .035);
+egg(['head'], F(-.052, .345, .063), [.031, .031, .031], .02);
+
+function lumpDistance(q, x, y, z) {
+  let px = x - q.a[0], py = y - q.a[1], pz = z - q.a[2];
+  if (q.kind === 0) {
+    let t = (px * q.d[0] + py * q.d[1] + pz * q.d[2]) / q.l2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    px -= q.d[0] * t;
+    py -= q.d[1] * t;
+    pz = (pz - q.d[2] * t) / q.sz;
+    return Math.sqrt(px * px + py * py + pz * pz) - (q.ra + (q.rb - q.ra) * t + q.bulge * 4 * t * (1 - t));
+  }
+  const rx = px * q.co + py * q.si, ry = py * q.co - px * q.si, [a, b, c] = q.r, u = rx / a, v = ry / b, w = pz / c,
+    k0 = Math.sqrt(u * u + v * v + w * w), u2 = u / a, v2 = v / b, w2 = w / c;
+  return k0 < 1e-5 ? -Math.min(a, b, c) : k0 * (k0 - 1) / Math.sqrt(u2 * u2 + v2 * v2 + w2 * w2);
+}
+function clay(x, y, z) { // distance to her skin; negative inside
+  z = Math.abs(z); let d = .3;
+  for (const q of lumps) { const { lo, hi } = q; if (x < lo[0] || x > hi[0] || y < lo[1] || y > hi[1] || z < lo[2] || z > hi[2]) continue;
+    const e = lumpDistance(q, x, y, z), h = Math.max(q.k - Math.abs(d - e), 0) / q.k; d = Math.min(d, e) - h * h * q.k * .25; }
+  return y < .1 ? Math.max(d, -y) : d; // flat soles
+}
+const axis = (...runs) => {
+  const a = [runs[0][0]];
+  for (const [from, to, step] of runs) { const n = Math.round((to - from) / step); for (let i = 1; i <= n; i++) a.push(from + (to - from) * i / n); }
+  return a;
+};
+const half = axis([.01, .29, .02], [.29, .47, .03]);
+const grid = [axis([-1.2, 1.28, .027], [1.28, 2.16, .0155]), axis([-.05, .32, .022], [.32, 3.72, .037], [3.72, 4.5, .0155]), [...half.map(v => -v).reverse(), ...half]];
+
+// Turn the distance field into triangles ("surface nets").
+function sculpt([xs, ys, zs], f) {
+  const nx = xs.length, ny = ys.length, nz = zs.length, sx = ny * nz, d = new Float32Array(nx * sx), B = 6;
+  for (let i = 0; i < nx; i += B) for (let j = 0; j < ny; j += B) for (let k = 0; k < nz; k += B) {
+    const I = Math.min(i + B, nx) - 1, Q = Math.min(j + B, ny) - 1, K = Math.min(k + B, nz) - 1;
+    const c = f((xs[i] + xs[I]) / 2, (ys[j] + ys[Q]) / 2, (zs[k] + zs[K]) / 2),
+      far = Math.abs(c) > .95 * Math.hypot(xs[I] - xs[i], ys[Q] - ys[j], zs[K] - zs[k]);
+    for (let a = i; a <= I; a++) for (let b = j; b <= Q; b++) for (let e = k; e <= K; e++) d[a * sx + b * nz + e] = far ? c : f(xs[a], ys[b], zs[e]);
+  }
+  const cell = new Int32Array(d.length).fill(-1), P = [], tri = [], off = [0, sx, nz, sx + nz, 1, sx + 1, nz + 1, sx + nz + 1];
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) for (let k = 0; k < nz - 1; k++) {
+    const o = i * sx + j * nz + k; let m = 0; for (let c = 0; c < 8; c++) if (d[o + off[c]] < 0) m |= 1 << c;
+    if (m === 0 || m === 255) continue;
+    let n = 0, X = 0, Y = 0, Z = 0;
+    for (const [a, b] of edges) { const p = d[o + off[a]], q = d[o + off[b]]; if (p < 0 === q < 0) continue; const t = p / (p - q);
+      X += lerp(a & 1, b & 1, t); Y += lerp(a >> 1 & 1, b >> 1 & 1, t); Z += lerp(a >> 2, b >> 2, t); n++; }
+    cell[o] = P.length / 3; P.push(lerp(xs[i], xs[i + 1], X / n), lerp(ys[j], ys[j + 1], Y / n), lerp(zs[k], zs[k + 1], Z / n));
+  }
+  const step = [sx, nz, 1];
+  for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) for (let k = 1; k < nz - 1; k++) {
+    const o = i * sx + j * nz + k, inside = d[o] < 0;
+    for (let a = 0; a < 3; a++) { if (inside === d[o + step[a]] < 0) continue; const u = step[(a + 1) % 3], v = step[(a + 2) % 3];
+      const q = [cell[o - u - v], cell[o - v], cell[o], cell[o - u]]; if (!inside) q.reverse(); tri.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+  }
+  // settle every point onto the true surface and read off its normal
+  const N = new Float32Array(P.length), h = .004;
+  for (let i = 0; i < P.length; i += 3) {
+    let x = P[i], y = P[i + 1], z = P[i + 2], gx, gy, gz;
+    for (let r = 0; r < 2; r++) {
+      const e = f(x, y, z);
+      gx = (f(x + h, y, z) - e) / h;
+      gy = (f(x, y + h, z) - e) / h;
+      gz = (f(x, y, z + h) - e) / h;
+      const g = e / Math.max(.2, gx * gx + gy * gy + gz * gz);
+      x -= gx * g;
+      y -= gy * g;
+      z -= gz * g;
+    }
+    gx = f(x + h, y, z) - f(x - h, y, z);
+    gy = f(x, y + h, z) - f(x, y - h, z);
+    gz = f(x, y, z + h) - f(x, y, z - h);
+    const l = Math.hypot(gx, gy, gz) || 1;
+    P[i] = x;
+    P[i + 1] = y;
+    P[i + 2] = z;
+    N[i] = gx / l;
+    N[i + 1] = gy / l;
+    N[i + 2] = gz / l;
+  }
+  return { P: new Float32Array(P), N, tri };
+}
+
+// Which bones pull on a point of skin, and how hard.
+function boneWeights(x, y, z) {
+  const az = Math.abs(z), side = z < 0 ? 'L' : 'R', near = []; let min = 9;
+  for (const q of lumps) {
+    const { lo, hi } = q;
+    if (x < lo[0] || x > hi[0] || y < lo[1] || y > hi[1] || az < lo[2] || az > hi[2]) continue;
+    const e = lumpDistance(q, x, y, az);
+    near.push([q, e]);
+    min = Math.min(min, e);
+  }
+  const w = {}, add = (n, v) => { w[n] = (w[n] || 0) + v; };
+  for (const [q, e] of near) { const v = Math.exp((min - e) / q.sigma) / q.bones.length; if (v < .004) continue;
+    for (const b of q.bones) if (b === 'trunk') {
+      const t = smooth(-.62, .28, x);
+      add('chest', v * t);
+      add('pelvis', v * (1 - t));
+    } else add(/^[FH]\d$/.test(b) ? b[0] + side + b[1] : b, v); }
+  const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, t) => s + t[1], 0) || 1;
+  while (top.length < 4) top.push(['pelvis', 0]);
+  return top.map(([n, v]) => [boneId[n], v / sum]);
+}
+function skinned(geo, weigh) { // attach any geometry to the skeleton
+  const p = geo.attributes.position, id = new Uint16Array(p.count * 4), w = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) weigh(p.getX(i), p.getY(i), p.getZ(i), i).forEach(([b, v], k) => { id[i * 4 + k] = b; w[i * 4 + k] = v; });
+  geo.setAttribute('skinIndex', new T.BufferAttribute(id, 4)); geo.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return geo;
+}
+
+/* ================= The giraffe: coat ================= */
+const spine = ['neck1', 'neck2', 'neck3', 'neck4', 'neck5', 'head'].map(n => new V3(...J[n])), SPOT = 3.5; // patches per metre on the body
+const neckLength = spine.slice(1).reduce((s, p, i) => s + p.distanceTo(spine[i]), 0), pitchAt = s => SPOT * (1 + 1.75 * s);
+const coatAlong = [spine[0].clone().multiplyScalar(SPOT)];
+{ let s = 0; for (let i = 1; i < 6; i++) { const l = spine[i].distanceTo(spine[i - 1]), e = s + l / neckLength;
+  coatAlong.push(coatAlong[i - 1].clone().addScaledVector(new V3().subVectors(spine[i], spine[i - 1]), (pitchAt(s) + pitchAt(e)) / 2)); s = e; } }
+// Coordinates for the pattern: patches shrink along the neck and down the legs, as they do on the real thing.
+function coat(x, y, z) {
+  if (y < 1.7 && x < 1.1) {
+    const lx = x > -.1 ? .51 : -.62, lz = Math.sign(z) * .18, h = Math.min(1.7 - y, 1.2), f = SPOT * (1 + .95 * h / 1.2);
+    return [lx * SPOT + (x - lx) * f, SPOT * (1.7 - h - .95 * h * h / 2.4), lz * SPOT + (z - lz) * f];
+  }
+  let best = 1e9, out, s0 = 0; const p = new V3(x, y, z), d = new V3(), c = new V3();
+  for (let i = 1; i < 6; i++) {
+    d.subVectors(spine[i], spine[i - 1]);
+    const l = d.length(), t = clamp(c.subVectors(p, spine[i - 1]).dot(d) / (l * l));
+    c.copy(spine[i - 1]).addScaledVector(d, t);
+    const e = c.distanceTo(p);
+    if (e < best - 1e-6) {
+      best = e;
+      const s = s0 + t * l / neckLength, f = pitchAt(s);
+      out = coatAlong[i - 1].clone().addScaledVector(d, t * (pitchAt(s0) + f) / 2).addScaledVector(c.subVectors(p, c), f);
+    }
+    s0 += l / neckLength;
+  }
+  return [out.x, out.y, out.z];
+}
+const hex = h => new T.Color(h), CREAM = hex('#efdcb6'), PALE = hex('#f6ead0'), TAN = hex('#c08a55'),
+  MUZZLE = hex('#a98d73'), LIP = hex('#6f594a'), HORN = hex('#8a5b34'), BLACK = hex('#1c1310');
+const clayMesh = sculpt(grid, clay), bodyGeo = new T.BufferGeometry();
+{
+  const n = clayMesh.P.length / 3, tint = new Float32Array(n * 3), uv3 = new Float32Array(n * 3), spot = new Float32Array(n), c = new T.Color();
+  for (let i = 0; i < n; i++) {
+    const x = clayMesh.P[i * 3], y = clayMesh.P[i * 3 + 1], z = clayMesh.P[i * 3 + 2], ny = clayMesh.N[i * 3 + 1], nz = clayMesh.N[i * 3 + 2];
+    uv3.set(coat(x, y, z), i * 3); c.copy(CREAM); let s = 1;
+    if (x < 1.2) { // body and legs: pale belly, inner legs and socks
+      s *= 1 - .95 * smooth(.45, .85, -ny) * smooth(1.45, 1.6, y); s *= smooth(.50, .84, y);
+      if (y < 1.62) s *= 1 - .6 * smooth(.1, .7, -nz * Math.sign(z)); c.lerp(PALE, 1 - smooth(.6, 1.2, y));
+    }
+    const dx = x - J.head[0], dy = y - J.head[1], fx = dx * ct - dy * st, fy = dx * st + dy * ct;
+    if (x > 1.3 && y > 3.6) { // face
+      s *= 1 - smooth(.16, .34, fx);
+      s *= 1 - smooth(.10, .16, fy);
+      const eyeFar = Math.hypot(fx - .206, fy - .056, Math.abs(z) - .071);
+      s *= smooth(.055, .090, eyeFar);
+      c.lerp(TAN, .75 * smooth(.03, .12, fy) * (1 - smooth(.30, .46, fx)));
+      c.lerp(MUZZLE, smooth(.33, .50, fx));
+      c.lerp(LIP, .7 * smooth(.50, .60, fx));
+      c.lerp(hex('#d9ba8e'), .85 * (1 - smooth(.055, .100, eyeFar)));
+      if (fx < .1 && fy > .16) { c.lerp(HORN, .8); c.lerp(BLACK, smooth(.27, .33, fy)); }
+    }
+    c.toArray(tint, i * 3); spot[i] = s;
+  }
+  bodyGeo.setAttribute('position', new T.BufferAttribute(clayMesh.P, 3));
+  bodyGeo.setAttribute('normal', new T.BufferAttribute(clayMesh.N, 3));
+  bodyGeo.setIndex(clayMesh.tri);
+  bodyGeo.setAttribute('aTint', new T.BufferAttribute(tint, 3));
+  bodyGeo.setAttribute('aCoat', new T.BufferAttribute(uv3, 3));
+  bodyGeo.setAttribute('aSpot', new T.BufferAttribute(spot, 1));
+  skinned(bodyGeo, boneWeights);
+}
+const RIM = `{vec3 a=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz),nw=normalize((vec4(normal,0.)*viewMatrix).xyz);
+    float b=max(dot(a,uSun),0.),f=saturate(dot(normal,normalize(vViewPosition))),e=(1.-f)*ease(.0,.14,f);
+  reflectedLight.directDiffuse+=uSunCol*(diffuseColor.rgb*.5+.12)*pow(e,2.6)*ease(-.35,.5,dot(nw,uSun))*(.10+.55*b*b);}`;
+const hide = dress(new T.MeshStandardMaterial({ roughness: .86 }), 'hide', {
+  vHead: 'attribute vec3 aTint,aCoat;attribute float aSpot;varying vec3 vTint,vCoat,vRest,vRestN;varying float vSpot;',
+  vBegin: 'vTint=aTint;vCoat=aCoat;vSpot=aSpot;vRest=position;vRestN=normal;',
+  fHead: `varying vec3 vTint,vCoat,vRest,vRestN;varying float vSpot;
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// distance along the skin to the nearest gap between patches, and to the middle of this patch
+vec2 patches(vec3 p,vec3 n){p+=.07*sin(p.yzx*4.7+vec3(0,2,4))+.028*sin(p.zxy*13.);vec3 c=floor(p),f=p-c,r,A,B;float a=9.,b=9.;
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),h=h33(c+g);r=g+.12+h*.76-f;float d=dot(r,r);if(d<a){b=a;B=A;a=d;A=r;}else if(d<b){b=d;B=r;}}
+  vec3 w=normalize(B-A);float q=dot(w,n);q=sqrt(max(0.,1.-q*q));return vec2(dot(.5*(A+B),w)/max(.2,q)+.25*(1.-ease(.26,.50,q)),sqrt(a));}`,
+  fColor: `{vec2 k=patches(vCoat,normalize(vRestN));float w=fwidth(vCoat.x)+fwidth(vCoat.y)+fwidth(vCoat.z),m=ease(.058-w*.5,.074+w*.5,k.x)*ease(.12,.5,vSpot);
+  float fur=.93+.14*vn(vRest.xy*vec2(90.,42.)+vRest.z*70.);
+  vec3 brown=mix(${rgb('#6d4022')},${rgb('#99642f')},vn(vRest.xy*3.1+vRest.z*2.));brown*=mix(.80,1.16,ease(.12,.62,k.y));
+  diffuseColor.rgb=mix(vTint,brown,m)*fur;
+  float hoof=ease(.128,.112,vRest.y+.012*sin(vRest.x*60.));diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('#3a2a20')}*(.8+.4*vn(vRest.xy*vec2(20.,160.))),hoof);
+  if(vRest.y<.12)diffuseColor.rgb*=1.-.75*ease(.010,.004,abs(abs(vRest.z)-.183));
+  if(vRest.x>1.4&&vRest.y>3.55){vec2 q=vRest.xy-vec2(${J.head[0]},${J.head[1]});vec3 f=vec3(q.x*${ct.toFixed(5)}-q.y*${st.toFixed(5)},q.x*${st.toFixed(5)}+q.y*${ct.toFixed(5)},abs(vRest.z));
+    diffuseColor.rgb*=1.-.86*ease(.0510,.0455,length(f-vec3(.206,.056,.071)));
+    diffuseColor.rgb*=1.-.88*ease(1.15,.75,length(vec3(f.x-.528+(f.y-.018)*.8,f.y-.018,f.z-.034)/vec3(.026,.0105,.026)));
+    float my=-.052+.018*ease(.34,.30,f.x)-.012*ease(.5,.6,f.x);diffuseColor.rgb*=1.-.62*ease(.0042,.0012,abs(f.y-my))*ease(.31,.38,f.x);}}`,
+  fLight: RIM });
+const body = new T.SkinnedMesh(bodyGeo, hide);
+const fuzz = dress(new T.MeshStandardMaterial({ roughness: .9, vertexColors: true, side: T.DoubleSide }), 'fuzz', { fNormal: NOFLIP, fLight: RIM });
+const plain = dress(new T.MeshStandardMaterial({ roughness: .85, vertexColors: true }), 'plain', { fLight: RIM });
+
+/* ================= Mane, tail, ears, eyes, tongue ================= */
+const R = random(11);
+const mane = shape();
+{
+  const at = new V3(), dir = new V3(), out = new V3(), tip = new V3(), side = new V3(), c = new T.Color(), a = hex('#5f351b'), b = hex('#94603a');
+  for (let i = 0; i < 1700; i++) {
+    const s = Math.pow(R(), .9) * 4.62 + .32, k = Math.min(4, Math.floor(s)), t = s - k;
+    at.lerpVectors(spine[k], spine[k + 1], t);
+    dir.subVectors(spine[k + 1], spine[k]).normalize();
+    out.set(-dir.y, dir.x, 0);
+    let r = .05;
+    for (let n = 0; n < 14; n++) r -= clay(at.x + out.x * r, at.y + out.y * r, 0) * .9;
+    at.addScaledVector(out, r - .02);
+    at.z = (R() - .5) * .036;
+    const h = (.056 + .030 * R()) * smooth(.3, 1.1, s) * (1 - .35 * smooth(4.3, 4.94, s)) + .02;
+    tip.copy(at).addScaledVector(out, h).addScaledVector(dir, (R() - .62) * .05);
+    tip.z += (R() - .5) * .035;
+    side.set(dir.x, dir.y, (R() - .5) * 2.4).normalize().multiplyScalar(.008 + .006 * R());
+    const q = mane.p.length / 3;
+    mane.p.push(at.x - side.x, at.y - side.y, at.z - side.z, at.x + side.x, at.y + side.y, at.z + side.z, tip.x, tip.y, tip.z);
+    mane.i.push(q, q + 1, q + 2);
+    for (let n = 0; n < 3; n++) {
+      out.toArray(mane.n, mane.n.length);
+      mane.n[mane.n.length - 1] = (at.z * 22);
+      c.lerpColors(a, b, n === 2 ? .55 + .45 * R() : .2 * R()).toArray(mane.c, mane.c.length);
+    }
+  }
+}
+const maneMesh = new T.SkinnedMesh(skinned(geometry(mane), boneWeights), fuzz);
+
+const tail = shape(), tailAt = [];
+{ // tailAt: how far down the tail each point sits, in bones
+  const pts = [], joints = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map(n => new V3(...J[n]));
+  joints.unshift(new V3(-.86, 2.36, 0));
+  joints.push(new V3(-1.06, 1.24, 0));
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) pts.push(new V3().lerpVectors(joints[i], joints[i + 1], k / 4));
+  pts.push(joints[6]);
+  tube(tail, pts, t => lerp(.052, .015, Math.pow(t, .6)), 8, t => new T.Color().lerpColors(CREAM, hex('#6b4a2c'), smooth(.3, .9, t)));
+  for (let i = 0; i < pts.length; i++) for (let j = 0; j <= 8; j++) tailAt.push(i / 4 - 1);
+  for (let i = 0; i < 150; i++) {
+    const t = 3.1 + R() * 1.7, y = lerp(1.65, 1.24, clamp((t - 3) / 2)), a = R() * TAU, r = .012, l = .34 + R() * .22,
+      w = .009 + R() * .006, x = -1.075, spread = .05 + .05 * R(), q = tail.p.length / 3, g = .5 + .5 * R();
+    for (let k = 0; k <= 4; k++) {
+      const u = k / 4, rr = r + spread * Math.sin(u * 2.2), cx = x + Math.cos(a) * rr, cz = Math.sin(a) * rr, ww = w * (1 - u * u * .9);
+      for (const s of [-1, 1]) {
+        tail.p.push(cx - Math.sin(a) * ww * s, y - l * u, cz + Math.cos(a) * ww * s);
+        tail.n.push(Math.cos(a), .15, Math.sin(a));
+        tail.c.push(.035 * g, .022 * g, .016 * g);
+        tailAt.push(t + u * 1.6);
+      }
+      if (k) tail.i.push(q + k * 2 - 2, q + k * 2 - 1, q + k * 2, q + k * 2, q + k * 2 - 1, q + k * 2 + 1);
+    }
+  }
+}
+const tailMesh = new T.SkinnedMesh(skinned(geometry(tail), (x, y, z, i) => {
+  const t = clamp(tailAt[i] - .5, -1, 4), a = Math.floor(t), f = smooth(.15, .85, t - a),
+    id = k => boneId[k < 0 ? 'pelvis' : 'tail' + Math.min(5, k + 1)];
+  return [[id(a), 1 - f], [id(a + 1), f]];
+}), fuzz);
+
+for (const m of [body, maneMesh, tailMesh]) {
+  m.frustumCulled = false;
+  m.castShadow = true;
+  m.receiveShadow = m === body;
+  m.bind(skeleton, new T.Matrix4());
+  giraffe.add(m);
+}
+
+const head = new T.Group();
+head.rotation.z = -TILT;
+bone.head.add(head); // from here: x along the nose, y up, z sideways
+const pose3 = (o, x, y, z) => { o.position.set(x, y, z); head.add(o); return o; };
+const ears = [1, -1].map(side => {
+  const s = shape(), a = hex('#b98a58'), b = hex('#f1dfc0'), dk = hex('#5b3a20'), c = new T.Color();
+  for (const layer of [0, 1]) { const q = s.p.length / 3; // outside, then the pale inside
+    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 6; j++) {
+      const u = i / 10, v = j / 3 - 1, w = .046 * Math.pow(Math.sin(Math.PI * Math.pow(u * .93 + .035, .72)), .8),
+        cup = .034 * (1 - v * v) * Math.sin(Math.PI * Math.min(1, u + .12));
+      s.p.push(v * w, u * .205, (cup - layer * .006) * -1);
+      s.n.push(0, 0, 0);
+      c.copy(layer ? b : a).lerp(dk, (layer ? .75 : .5) * smooth(.78, 1, Math.max(Math.abs(v), u)));
+      s.c.push(c.r, c.g, c.b);
+      if (i && j) {
+        const k = q + i * 7 + j;
+        layer ? s.i.push(k - 8, k - 7, k - 1, k - 1, k - 7, k) : s.i.push(k - 8, k - 1, k - 7, k - 7, k - 1, k);
+      }
+    } }
+  const g = geometry(s);
+  g.computeVertexNormals();
+  const m = new T.Mesh(g, fuzz), pivot = new T.Group();
+  m.castShadow = true;
+  m.rotation.y = side > 0 ? 0 : Math.PI;
+  pivot.add(m);
+  pivot.rotation.order = 'XYZ';
+  pivot.userData = { side, flick: -9 };
+  return pose3(pivot, -.012, .105, side * .082);
+});
+const EYE = .0385, lids = [];
+for (const side of [1, -1]) {
+  const eye = pose3(new T.Group(), .206, .056, side * .071); eye.rotation.set(0, side * .34, TILT + .16, 'YXZ'); if (side < 0) eye.scale.z = -1;
+  const ball = shape(); blob(ball, 0, 0, 0, EYE, EYE, EYE, '#ffffff', 40, 28); // dark brown iris, wide pupil
+  for (let i = 0; i < ball.p.length; i += 3) {
+    const x = ball.p[i] / EYE, y = ball.p[i + 1] / EYE, front = ball.p[i + 2] > 0, d = front ? Math.hypot(x, y) : 1,
+      slot = front ? Math.hypot(x / .46, y / .27) : 9;
+    hex('#33200f').lerp(hex('#5c3d1d'), smooth(.25, .6, d)).lerp(BLACK, Math.max(smooth(.66, .80, d), 1 - smooth(.8, 1.15, slot))).toArray(ball.c, i);
+  }
+  eye.add(new T.Mesh(geometry(ball), new T.MeshStandardMaterial({ vertexColors: true, roughness: .05 })));
+  for (const [r, x, y] of [[.0070, .010, .009], [.0030, -.011, -.012]]) {
+    const spark = new T.Mesh(new T.SphereGeometry(r, 10, 8), new T.MeshBasicMaterial({ color: '#ffffff' }));
+    spark.position.set(x, y, Math.sqrt(EYE * EYE - x * x - y * y) - r * .55);
+    eye.add(spark);
+  }
+  // eyelid: a cap that rolls down over the eye, lashes and all
+  const s = shape(), lidC = hex('#c79f70'), r = EYE * 1.08, c = new T.Color();
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 16; j++) {
+    const a = i / 8 * Math.PI * .53, b = j / 16 * TAU, n = new V3(Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b));
+    s.p.push(n.x * r, n.y * r, n.z * r);
+    s.n.push(n.x, n.y, n.z);
+    c.copy(lidC).lerp(BLACK, .92 * smooth(.84, .98, i / 8)).toArray(s.c, s.c.length);
+    if (i && j) { const k = i * 17 + j; s.i.push(k - 18, k - 17, k - 1, k - 1, k - 17, k); }
+  }
+  for (let i = 0; i < 15; i++) {
+    const b = lerp(.16, .90, i / 14) * Math.PI, d = new V3(Math.cos(b) * 1.15, 0, Math.sin(b)).normalize(),
+      l = .022 + .022 * smooth(0, .7, i / 14), q = s.p.length / 3, tx = -d.z * .0025, tz = d.x * .0025;
+    for (let k = 0; k <= 3; k++) {
+      const u = k / 3, w = 1 - u * .92, y = -.0016 - .020 * u + .032 * u * u;
+      for (const e of [-1, 1]) {
+        s.p.push(d.x * (r + l * u) + tx * w * e, y, d.z * (r + l * u) + tz * w * e);
+        s.n.push(0, 1, 0);
+        s.c.push(.012, .008, .006);
+      }
+      if (k) s.i.push(q + k * 2 - 2, q + k * 2 - 1, q + k * 2, q + k * 2, q + k * 2 - 1, q + k * 2 + 1);
+    }
+  }
+  const lid = new T.Mesh(geometry(s), fuzz); eye.add(lid); lids.push(lid);
+}
+const tongue = shape();
+{
+  const pts = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12;
+    pts.push(new V3(.150 * Math.sin(u * 1.9) + .012 * u, -.21 * u * u + .035 * u ** 6, .03 * u ** 5));
+  }
+  tube(tongue, pts, t => .0225 * Math.sqrt(1 - Math.pow(t, 5)) + .0004, 10, t => new T.Color().lerpColors(hex('#6d4658'), hex('#33222f'), smooth(.1, .8, t)), .34);
+}
+const blep = new T.Mesh(geometry(tongue), new T.MeshStandardMaterial({ vertexColors: true, roughness: .35 }));
+blep.visible = false;
+{ const j = new T.Group(); j.rotation.z = -TILT; bone.jaw.add(j); blep.position.set(.405, .010, 0); j.add(blep); }
+
+// An oxpecker hitches a ride, as they do.
+const bird = new T.Group();
+{
+  const s = shape();
+  blob(s, 0, .075, 0, .075, .043, .043, '#6b5138');
+  blob(s, .018, .064, 0, .058, .036, .040, '#d9b98a');
+  blob(s, .078, .115, 0, .032, .030, .028, '#6b5138');
+  blob(s, .083, .118, .021, .010, .010, .008, '#f3c21b', 8, 6);
+  blob(s, .083, .118, -.021, .010, .010, .008, '#f3c21b', 8, 6);
+  blob(s, .087, .118, .026, .0055, .0055, .005, '#140b06', 8, 6);
+  blob(s, .087, .118, -.026, .0055, .0055, .005, '#140b06', 8, 6);
+  tube(s, [new V3(.100, .112, 0), new V3(.142, .104, 0)], t => .0125 * (1 - t * .8), 8, () => hex('#e0372a'));
+  tube(s, [new V3(-.055, .075, 0), new V3(-.155, .040, 0)], t => .021 + .004 * t, 8, () => hex('#4d3824'), .35);
+  for (const z of [.016, -.016]) tube(s, [new V3(.005, .042, z), new V3(.002, 0, z)], () => .004, 5, () => hex('#4a3a30'));
+  const m = new T.Mesh(geometry(s), plain);
+  m.castShadow = true;
+  bird.add(m);
+  bone.chest.add(bird);
+}
+scene.add(giraffe);
+
+/* ================= Pose for one instant of the walk ================= */
+const seg = (a, b) => ({ len: Math.hypot(J[b][0] - J[a][0], J[b][1] - J[a][1]), ang: Math.atan2(J[b][0] - J[a][0], J[a][1] - J[b][1]) }); // angle forward of straight down
+const F01 = seg('F0', 'F1'), F12 = seg('F1', 'F2'), F23 = seg('F2', 'F3'), H01 = seg('H0', 'H1'), H12 = seg('H1', 'H2'), H23 = seg('H2', 'H3');
+const HD = H01.ang - H23.ang, HA = Math.hypot(H01.len * Math.sin(HD), H01.len * Math.cos(HD) + H23.len),
+  HE = Math.atan2(H01.len * Math.sin(HD), H01.len * Math.cos(HD) + H23.len);
+const LEGS = [{ n: 'HL', front: false, side: -1, at: 0 }, { n: 'FL', front: true, side: -1, at: COUPLET }, { n: 'HR', front: false, side: 1, at: .5 }, { n: 'FR', front: true, side: 1, at: .5 + COUPLET }];
+const DROP = .065, X = new V3(1, 0, 0), Z = new V3(0, 0, 1), qx = new T.Quaternion(), qz = new T.Quaternion(), P = new V3();
+
+// One hoof: planted and sliding back under her, then peeled off the ground and swung forward.
+function hoof(p, front) {
+  const d = front ? DUTY_FRONT : DUTY_HIND, A = d * STRIDE / 2, x0 = front ? .535 : -.615; let x, y = 0, pitch;
+  if (p < d) { const u = p / d; x = A - 2 * A * u; pitch = .16 * (1 - smooth(0, .1, u)) - .62 * Math.pow(smooth(.76, 1, u), 1.4); }
+  else {
+    const s = (p - d) / (1 - d), m = -.3, q = s * s * (3 - 2 * s) + m * (2 * s * s * s - 3 * s * s + s);
+    x = -A + 2 * A * q;
+    y = (front ? .13 : .085) * Math.pow(Math.sin(Math.PI * Math.pow(s, .85)), 1.3);
+    pitch = s < .28 ? lerp(-.62, -1.05, smooth(0, .28, s)) : lerp(-1.05, .16, smooth(.28, .95, s));
+  }
+  const px = pitch < 0 ? .08 : -.085, fx = -.075 - px, fy = front ? .24 : .25, c = Math.cos(pitch), s = Math.sin(pitch); // roll over the toe, land on the heel
+  return { x: x0 + x + px + fx * c - fy * s, y: y + fx * s + fy * c, pitch };
+}
+// Bend a two-part limb from a to b; way = which side the joint points to.
+function bend(ax, ay, bx, by, l1, l2, way) {
+  const dx = bx - ax, dy = by - ay, D = clamp(Math.hypot(dx, dy), Math.abs(l1 - l2) + .01, l1 + l2 - .0005), aim = Math.atan2(dx, -dy);
+  return [aim + way * Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)), aim - way * Math.acos(clamp((l2 * l2 + D * D - l1 * l1) / (2 * l2 * D), -1, 1))];
+}
+// How far the front knee folds, in radians: locked while it carries weight, soft at push-off, folded in the swing.
+function fold(p) {
+  if (p < DUTY_FRONT) return .11 + .27 * Math.max(0, p / DUTY_FRONT * 5 - 4) ** 2;
+  const s = (p - DUTY_FRONT) / (1 - DUTY_FRONT), t = s / .42;
+  return t < 1 ? .38 * (2 * t ** 3 - 3 * t * t + 1) + .486 * (t ** 3 - 2 * t * t + t) + (3 * t * t - 2 * t ** 3) : lerp(1, .11, smooth(.42, 1, s));
+}
+// The elbow sits on the line from the hoof towards (tx, ty), as far up it as the fold allows. In stance that line runs to the shoulder.
+function elbow(p, foot, tx = P.x, ty = P.y) {
+  const r = Math.sqrt(F12.len ** 2 + F23.len ** 2 + 2 * F12.len * F23.len * Math.cos(fold(p))), dx = tx - foot.x,
+    dy = ty - foot.y, l = Math.hypot(dx, dy);
+  return [foot.x + dx / l * r, foot.y + dy / l * r];
+}
+function setBone(b, x, y, z, angle, tilt) { // positions in the leg's own plane, which leans by tilt
+  const c = Math.cos(tilt), s = Math.sin(tilt);
+  b.position.set(P.x + x, P.y + y * c - z * s, P.z + y * s + z * c);
+  b.quaternion.copy(qx.setFromAxisAngle(X, tilt)).multiply(qz.setFromAxisAngle(Z, angle));
+}
+function walk(phase, t, travel, look) {
+  const twice = o => Math.cos(2 * TAU * (phase - o)), once = o => Math.cos(TAU * (phase - o));
+  const cy = .018 * twice(.49), hy = .018 * twice(.33), pitch = (cy - hy) / .87, c = bone.chest, h = bone.pelvis;
+  c.position.set(J.chest[0], J.chest[1] - DROP + cy, .024 * once(.99)); c.rotation.set(-.02 * once(.99), .04 * once(.64), pitch);
+  h.position.set(J.pelvis[0], J.pelvis[1] - DROP + hy, .03 * once(.83)); h.rotation.set(-.03 * once(.83), .055 * once(.5), pitch);
+  c.updateMatrix(); h.updateMatrix(); const base = ground(travel, 0);
+  for (const L of LEGS) {
+    const p = fract(phase - L.at), f = hoof(p, L.front), k = L.front ? 'F' : 'H', g = L.front ? c : h,
+      gj = L.front ? J.chest : J.pelvis, r = J[k + 0];
+    P.set(r[0] - gj[0], r[1] - gj[1], r[2] * L.side - gj[2]).applyMatrix4(g.matrix);
+    const air = clamp((p - (L.front ? DUTY_FRONT : DUTY_HIND)) / (1 - (L.front ? DUTY_FRONT : DUTY_HIND))),
+      out = Math.sin(Math.PI * Math.pow(air, L.front ? .7 : 1.25)),
+      zt = L.side * (L.front ? .105 - .03 * out : .185 + .055 * out);
+    f.y += ground(travel + f.x, zt) - base;
+    const tilt = (zt - P.z - L.side * (J[k + 3][2] - r[2])) / (f.y - P.y), z = i => L.side * (J[k + i][2] - r[2]), b = i => bone[L.n + i];
+    if (L.front) {
+      let e = elbow(p, f);
+      if (p >= DUTY_FRONT) {
+        const s = (p - DUTY_FRONT) / (1 - DUTY_FRONT), a = elbow(DUTY_FRONT, hoof(DUTY_FRONT - 1e-6, true)),
+          w = elbow(0, hoof(0, true)), m = smooth(0, 1, s);
+        e = elbow(p, f, lerp(a[0], w[0], m), lerp(a[1], w[1], m) + .045 * Math.sin(Math.PI * s));
+      }
+      const [a1, a2] = bend(e[0], e[1], f.x, f.y, F12.len, F23.len, 1), kx = e[0] + Math.sin(a1) * F12.len, ky = e[1] - Math.cos(a1) * F12.len;
+      setBone(b(0), 0, 0, 0, Math.atan2(e[0] - P.x, P.y - e[1]) - F01.ang, tilt);
+      setBone(b(1), e[0] - P.x, e[1] - P.y, z(1), a1 - F12.ang, tilt);
+      setBone(b(2), kx - P.x, ky - P.y, z(2), a2 - F23.ang, tilt);
+    } else { // stifle and hock are linked by tendons, so thigh and cannon bone swing together
+      const [A, B] = bend(P.x, P.y, f.x, f.y, HA, H12.len, 1), low = A - HE, up = low + HD, sx = Math.sin(up) * H01.len,
+        sy = -Math.cos(up) * H01.len, kx = sx + Math.sin(B) * H12.len, ky = sy - Math.cos(B) * H12.len;
+      setBone(b(0), 0, 0, 0, up - H01.ang, tilt); setBone(b(1), sx, sy, z(1), B - H12.ang, tilt); setBone(b(2), kx, ky, z(2), low - H23.ang, tilt);
+    }
+    setBone(b(3), f.x - P.x, f.y - P.y, z(3), 0, tilt);
+    b(3).quaternion.setFromAxisAngle(Z, f.pitch);
+  }
+  // The neck rises just after each front foot lands and dips in mid-step; the head stays nearly level.
+  const amp = [.020, .016, .014, .012, .010], yaw = [.05, .09, .13, .17, .2, .36]; let sum = 0;
+  for (let i = 0; i < 5; i++) {
+    const z = amp[i] * Math.cos(2 * TAU * (phase - .22) - i * .22);
+    sum += z;
+    bone['neck' + (i + 1)].rotation.set(0, look.yaw * yaw[i] - .008 * once(.99 + i * .02), z + look.lift * .05, 'YZX');
+  }
+  bone.head.rotation.set(look.roll, look.yaw * yaw[5], -.75 * sum - .02 * twice(.30) + look.nod, 'YZX');
+  for (let i = 0; i < 5; i++) {
+    const lag = i * .55, sw = look.swish * Math.sin(t * 7.5 - i * .9);
+    bone['tail' + (i + 1)].rotation.set((.05 + .035 * i) * Math.sin(TAU * phase - lag) + sw * (.16 + .1 * i), 0, -.03 + .025 * Math.sin(2 * TAU * phase - lag));
+  }
+}
+
+/* ================= The land ================= */
+const spread = (n, near, far) => {
+  const a = [];
+  for (let i = -n; i <= n; i++) { const u = Math.abs(i) / n; a.push(Math.sign(i) * (near * n * u + (far - near * n) * u ** 4)); }
+  return a;
+}; // fine near her, coarse far away
+{
+  const s = shape(), xs = spread(90, .55, 520), zs = spread(90, .5, 520);
+  xs.forEach((x, i) => zs.forEach((z, j) => {
+    s.p.push(x, 0, z);
+    s.n.push(0, 1, 0);
+    if (i && j) { const k = i * zs.length + j, l = k - zs.length; s.i.push(l - 1, l, k - 1, k - 1, l, k); }
+  }));
+  const m = new T.Mesh(geometry(s), dress(new T.MeshLambertMaterial(), 'ground', {
+    vHead: 'varying vec2 vW;', vNormal: 'vec2 gw=position.xz+vec2(uTravel,0.);float g0=ground(gw);vec3 objectNormal=normalize(vec3(g0-ground(gw+vec2(.8,0.)),.8,g0-ground(gw+vec2(0.,.8))));',
+    vBegin: 'vec3 transformed=vec3(position.x,g0,position.z);vW=gw;', vWhole: true, fHead: 'varying vec2 vW;',
+    fColor: `{float a=wn(vW,.03125),b=wn(vW,.125),c=wn(vW,1.),d=wn(vW,8.),e=wn(vW,32.);
+      vec3 g=mix(${rgb('#a3813e')},${rgb('#cba658')},ease(.25,.8,a*.5+b*.5));g=mix(g,${rgb('#7d7a35')},.45*ease(.55,.85,wn(vW+31.,.0625)));g*=.74+.3*c+.2*d;
+      vec3 s=mix(${rgb('#a68a5e')},${rgb('#cbb187')},c*.6+d*.4)*(.86+.2*e);float k=trail(vW);diffuseColor.rgb=mix(g,s,k);}` }));
+  m.receiveShadow = true;
+  m.frustumCulled = false;
+  scene.add(m);
+}
+
+// Grass: each blade keeps its own spot on the ground, and wraps round to stay near the camera.
+const focus = { value: new T.Vector2() };
+function grass(count, size, blades, name, o) {
+  const s = shape(), g = new T.InstancedBufferGeometry(), r = random(count);
+  for (let b = 0; b < blades; b++) {
+    const n = o.joints, q = s.p.length / 3, a = b * 2.4, d = blades > 1 ? .12 + .30 * r() : 0; // a tuft's blades stand a little apart
+    for (let k = 0; k <= n; k++) {
+      const u = k / n;
+      for (const e of k < n ? [-1, 1] : [0]) {
+        s.p.push(e * (1 - u * .85), u, blades > 1 ? r() * .4 + .8 : 1);
+        s.n.push(Math.cos(a) * d, 1, Math.sin(a) * d);
+      }
+      if (k) { const i = q + k * 2 - 2; k < n ? s.i.push(i, i + 1, i + 2, i + 2, i + 1, i + 3) : s.i.push(i, i + 1, i + 2); }
+    }
+  }
+  g.setAttribute('position', new T.Float32BufferAttribute(s.p, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(s.n, 3));
+  g.setIndex(s.i);
+  const spot = new Float32Array(count * 2), rnd = new Float32Array(count * 4);
+  for (let i = 0; i < spot.length; i++) spot[i] = r() * size;
+  for (let i = 0; i < rnd.length; i++) rnd[i] = r();
+  g.setAttribute('aAt', new T.InstancedBufferAttribute(spot, 2));
+  g.setAttribute('aRnd', new T.InstancedBufferAttribute(rnd, 4));
+  g.instanceCount = count;
+  const mat = dress(new T.MeshLambertMaterial({ side: T.DoubleSide }), name, {
+    vHead: `attribute vec2 aAt;attribute vec4 aRnd;varying vec3 vCol;varying float vUp;uniform vec2 uFocus;`,
+    vNormal: `const float S=${size.toFixed(1)};vec2 gv=mod(aAt-vec2(uTravel,0.)-uFocus+.5*S,S)-.5*S;float far=length(gv);gv+=uFocus;
+      float gy=aRnd.y*6.2832;vec2 gd=vec2(cos(gy),sin(gy));gv+=normal.x*gd+normal.z*vec2(-gd.y,gd.x);vec2 gw=gv+vec2(uTravel,0.);
+      float clump=wn(gw,.5)*.6+wn(gw+7.,.125)*.6;
+      float gh=position.z*mix(${o.low},${o.high},aRnd.x*aRnd.x*.6+clump*.45)*(1.-ease(${(size * .36).toFixed(1)},${(size * .5).toFixed(1)},far+aRnd.w*${(size * .06).toFixed(1)}));
+      gh*=mix(.3,1.,ease(.5,4.2,abs(gv.y)))*(1.-trail(gw)*.96);${o.inner ? `gh*=ease(${o.inner.toFixed(1)},${(o.inner * 1.5).toFixed(1)},far+aRnd.w*3.);` : ''}
+      gh*=ease(.5,2.2,distance(gv,uEye.xz));
+      float gust=wn(gw-vec2(uTime*2.6,uTime*.9),.125);vec3 objectNormal=normalize(vec3(gd.y*.35,1.,-gd.x*.35));`,
+    vBegin: `float u=position.y,bendy=u*u*gh;vec2 blow=vec2(.85,.32)*(.10+.75*gust*gust+.07*sin(uTime*3.1+gw.x*${(174 * TAU / LAP).toFixed(5)}+aRnd.z*6.))+vec2(-gd.y,gd.x)*(.18+.5*aRnd.w)+normal.xz*.5;
+      vec2 ac=gd*position.x*${o.wide}*(.7+.6*aRnd.z);vec3 transformed=vec3(gv.x+ac.x+blow.x*bendy,ground(gw)+u*gh-.32*dot(blow,blow)*bendy-.01,gv.y+ac.y+blow.y*bendy);
+      vUp=u;float tone=wn(gw,.0625);vCol=mix(${rgb('#a88446')},mix(${rgb('#c9a350')},${rgb('#ecd28e')},aRnd.z*.7+gust*.3),pow(u,.7));
+        vCol=mix(vCol,mix(${rgb('#5c6428')},${rgb('#a8a34c')},u),.6*ease(.55,.85,tone+aRnd.w*.12));vCol*=.84+.16*ease(0.,.5,u);
+        `,
+    vWhole: true, fHead: 'varying vec3 vCol;varying float vUp;', fColor: 'diffuseColor.rgb=vCol;', fNormal: NOFLIP, fLight: GLOW('5.2*vUp') });
+  const wrapped = mat.onBeforeCompile;
+  mat.onBeforeCompile = (s, x) => { wrapped(s, x); s.uniforms.uFocus = focus; };
+  const m = new T.Mesh(g, mat);
+  m.frustumCulled = false;
+  m.receiveShadow = o.shade;
+  scene.add(m);
+}
+const plenty = phone ? .45 : 1; // blades near her, tufts further out, clumps beyond
+grass(Math.round(50000 * plenty), 32, 1, 'blades', { joints: 3, low: '.16', high: '.62', wide: '.0095', shade: true });
+grass(Math.round(32000 * plenty), 80, 5, 'tufts', { joints: 1, low: '.20', high: '.66', wide: '.017', inner: 8, shade: true });
+grass(Math.round(17000 * plenty), 160, 5, 'clumps', { joints: 1, low: '.30', high: '.80', wide: '.040', inner: 24, shade: false });
+
+/* ---- Acacias, shrubs and stones ---- */
+const leafTop = hex('#8a8a48'), leafLow = hex('#39431d'), bark = hex('#6d5640'), barkDark = hex('#3d2d20');
+function leaves(s, r, x, y, z, rx, ry, count, size) { // a flat cloud of leaflets
+  const n = new V3(), a = new V3(), b = new V3(), c = new T.Color();
+  for (let i = 0; i < count; i++) {
+    const h = r() * TAU, d = Math.sqrt(r()), v = (r() * 2 - 1) * Math.sqrt(1 - d * d * .8), px = Math.cos(h) * d, pz = Math.sin(h) * d;
+    n.set(px * .55, .55 + v * .75, pz * .55).normalize();
+    a.set(r() - .5, (r() - .5) * .7, r() - .5).normalize();
+    b.set(r() - .5, (r() - .5) * .7, r() - .5).cross(a).normalize();
+    const l = size * (.6 + .8 * r()), X0 = x + px * rx, Y0 = y + v * ry, Z0 = z + pz * rx;
+    c.lerpColors(leafLow, leafTop, clamp(.45 + v * .55 + (r() - .5) * .3));
+    for (const [e, f] of [[1, 0], [-.5, .8], [-.5, -.8]]) {
+      s.p.push(X0 + (a.x * e + b.x * f) * l, Y0 + (a.y * e + b.y * f) * l, Z0 + (a.z * e + b.z * f) * l);
+      s.n.push(n.x, n.y, n.z);
+      s.c.push(c.r, c.g, c.b);
+    }
+  }
+}
+function acacia(seed, detail) {
+  const r = random(seed), wood = shape(), leaf = shape(), H = 5.6 + r() * 1.2, W = 3.3 + r() * .9, sides = detail ? 7 : 4, steps = detail ? 6 : 3;
+  const branch = (from, to, r0, r1, sag) => {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, p = new V3().lerpVectors(from, to, u);
+      p.y -= sag * Math.sin(Math.PI * u);
+      if (i && i < steps) { p.x += (r() - .5) * .16; p.z += (r() - .5) * .16; }
+      pts.push(p);
+    }
+    tube(wood, pts, t => lerp(r0, r1, t), sides, t => new T.Color().lerpColors(barkDark, bark, .3 + .7 * r()));
+    return pts[steps];
+  };
+  const lean = r() * TAU,
+    fork = branch(new V3(0, -.3, 0), new V3(Math.cos(lean) * .45, 1.5 + r() * .7, Math.sin(lean) * .45), .24, .17, 0),
+    limbs = 5, turn = r() * TAU;
+  for (let i = 0; i < limbs; i++) {
+    const a = turn + (i + (r() - .5) * .6) / limbs * TAU, d = W * (.36 + .22 * r()),
+      mid = branch(fork, new V3(fork.x + Math.cos(a) * d * .8, H * (.70 + .08 * r()), fork.z + Math.sin(a) * d * .8), .115, .06, .28);
+    for (let k = 0; k < 3; k++) {
+      const b = a + (k - 1) * .75 + (r() - .5) * .3, e = d + W * (.16 + .34 * r()), rise = H * (1.0 - .055 * (e / W) ** 2),
+        end = new V3(fork.x * .6 + Math.cos(b) * e, rise - .34, fork.z * .6 + Math.sin(b) * e);
+      branch(mid, end, .05, .018, .12);
+      leaves(leaf, r, end.x, rise, end.z, 1.18 + r() * .35, .27, detail ? 330 : 110, detail ? .092 : .165);
+    }
+  }
+  leaves(leaf, r, fork.x * .6, H * 1.02, fork.z * .6, W * .52, .25, detail ? 620 : 190, detail ? .092 : .165);
+  return [geometry(wood), geometry(leaf)];
+}
+const woodMat = dress(new T.MeshLambertMaterial({ vertexColors: true }), 'wood', { fLight: RIM }),
+  leafMat = dress(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 'leaf', {
+  vBegin: '{float s=sin(uTime*1.3+position.x*.9+instanceMatrix[3].z)*.5+sin(uTime*2.7+position.z*1.7)*.25;transformed.x+=s*.045*ease(2.,6.,position.y);}', fNormal: NOFLIP, fLight: GLOW('2.6') });
+const stoneMat = dress(new T.MeshLambertMaterial({ vertexColors: true }), 'stone', {});
+const scenery = [], M = new T.Matrix4(), Q = new T.Quaternion(), S3 = new V3(), P3 = new V3();
+function scatter(geos, mats, seed, spots, cast) { // spots: [x, z, size]; they scroll past and come round again
+  const meshes = geos.map((g, i) => {
+    const m = new T.InstancedMesh(g, mats[i], spots.length);
+    m.frustumCulled = false;
+    m.castShadow = cast;
+    m.receiveShadow = cast;
+    scene.add(m);
+    return m;
+  }),
+    r = random(seed);
+  spots.forEach(([x, z, k], i) => {
+    M.compose(P3.set(0, ground(x, z), z), Q.setFromAxisAngle(new V3(0, 1, 0), r() * TAU), S3.set(k, k * (.9 + .2 * r()), k));
+    meshes.forEach(m => m.setMatrixAt(i, M));
+  });
+  scenery.push({ meshes, spots });
+}
+const some = (n, seed, near, far, size, vary) => {
+  const r = random(seed), a = [];
+  for (let i = 0; i < n; i++) a.push([(i + r()) / n * LAP, (r() < .72 ? -1 : 1) * lerp(near, far, Math.pow(r(), 1.3)), size * (1 + (r() - .5) * vary)]);
+  return a;
+};
+[3, 8, 21].forEach((seed, i) => scatter(acacia(seed, true), [woodMat, leafMat], seed, some(phone ? 7 : 12, seed + 50, 13, 48, 1, .5).concat(i ? [] : [[31, -17, 1.12]]), true));
+[5, 13].forEach(seed => scatter(acacia(seed, false), [woodMat, leafMat], seed, some(phone ? 34 : 58, seed + 70, 50, 230, 1.05, .6), false));
+{
+  const s = shape(), r = random(4), w = shape();
+  for (let i = 0; i < 6; i++) leaves(s, r, (r() - .5) * 1.1, .42 + r() * .3, (r() - .5) * 1.1, .5, .36, 46, .10);
+  for (let i = 0; i < 7; i++) {
+    const a = r() * TAU;
+    tube(w, [new V3(0, -.1, 0), new V3(Math.cos(a) * .5, .55, Math.sin(a) * .5)], t => lerp(.03, .008, t), 4, () => bark);
+  }
+  scatter([geometry(w), geometry(s)], [woodMat, leafMat], 6, some(46, 9, 6, 60, 1, .9), true);
+}
+{
+  const s = shape(), g = new T.Color('#8d7a66'), r = random(7);
+  blob(s, 0, .05, 0, .42, .26, .34, '#8d7a66', 9, 6);
+  for (let i = 0; i < s.p.length; i += 3) { const k = 1 + .22 * Math.sin(s.p[i] * 9 + 1) * Math.cos(s.p[i + 2] * 11); s.p[i] *= k; s.p[i + 2] *= k; }
+  scatter([geometry(s)], [stoneMat], 3, some(60, 23, 3, 50, .7, 1.4), true);
+}
+
+/* ================= Sky ================= */
+const sky = new T.Mesh(new T.SphereGeometry(10, 48, 24), new T.ShaderMaterial({ name: 'sky', side: T.BackSide, depthWrite: false, uniforms: U,
+  vertexShader: 'varying vec3 vDir;void main(){vDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
+  fragmentShader: GLSL + `varying vec3 vDir;uniform vec3 uHill,uCloud,uShade;uniform float uStars,uDisc;
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+9.;a*=.5;}return s;}
+void main(){
+  vec3 d=normalize(vDir),c=skyTint(d);
+  float s=dot(d,uSun),px=fwidth(d.y)+1e-5;
+  if(uStars>.01&&d.y>0.){
+    vec3 q=d*120.,i=floor(q);
+    float h=h21(i.xy+i.z*57.3);
+    if(h>.955){
+      float twinkle=.7+.3*sin(uTime*(1.+h*2.)+h*4000.),r=.10+.20*fract(h*3571.);
+      c+=1.5*uStars*twinkle*ease(r,0.,length(normalize(i+.5)-d)*120.)*ease(.02,.22,d.y)*(.25+.75*fract(h*7919.));
+    }
+  }
+  if(d.y>.005){ // clouds, drawn on a flat ceiling
+    vec2 p=d.xz/(d.y+.14)*vec2(.42,.95)+vec2(uTime*.004,3.);
+    float w=fbm(p*.9),n=fbm(p*1.9+w*1.4),lit=clamp((n-fbm(p*1.9+w*1.4+uSun.xz*.14))*2.4+.62,0.,1.);
+    float k=ease(.50,.80,n)*ease(.015,.14,d.y)*(1.-.92*ease(.28,.75,d.y))*(1.-.85*ease(.985,.9995,s));
+    c=mix(c,mix(uShade,mix(uCloud,uGlow,.5*pow(max(s,0.),6.)),lit),k*.86);
+  }
+  // sun by day, moon by night
+  c+=uGlow*.16*uDisc*pow(max(s,0.),300.);
+  if(s>.9995)c=mix(c,mix(uGlow,vec3(1.),.82)*(1.-.26*uStars*ease(.42,.62,fbm(d.xy*62.+4.))),uDisc*ease(.99960,.99967,s));
+  vec2 z=normalize(d.xz);
+  float el=d.y/length(d.xz),az=atan(d.x,-d.z),k=1.-abs((az+.15)/.47);
+  vec3 base=skyTint(normalize(vec3(d.x,.012,d.z)));
+  if(k>0.&&el<.15){ // the big mountain, flat-topped and snowy
+    float rough=fbm(z*26.),top=.128*min(pow(k,1.25)*1.32,.80+.05*rough+.05*vn(z*60.))+.010*(rough-.5);
+    float m=ease(-px,px,top-el)*step(.004,top);
+    if(m>0.){
+      float lean=el*9.*(az+.15),ridge=fbm(vec2(az*60.+lean*7.,el*26.)),gully=fbm(vec2(az*150.+lean*16.,el*16.));
+      vec3 rock=mix(uHill,base,.30+.45*ease(.07,0.,el))*(.88+.26*ridge);
+      vec3 snow=mix(vec3(1.),uGlow,.30)*mix(length(uHor)*.60,1.,.35)*(.84+.30*ridge);
+      c=mix(c,mix(rock,snow,.92*ease(-.003,.009,el-.082-.019*(gully-.42)-.022*(ridge-.45))),m);
+    }
+  }
+  if(el<.05){ // low hills along the horizon
+    float far=.010+.034*fbm(z*5.+3.),near=.004+.022*fbm(z*9.+11.);
+    c=mix(c,mix(uHill,base,.52),ease(-px,px,far-el));
+    c=mix(c,mix(uHill*.92,base,.38),ease(-px,px,near-el));
+    c=mix(c,base,ease(.012,-.004,el));
+  }
+  gl_FragColor=vec4(c,1.);
+}` }));
+sky.renderOrder = 5;
+sky.frustumCulled = false;
+scene.add(sky);
+
+/* ---- Hour by hour ---- screen colours for the sky, light colours for everything else */
+const DAY = [ // hour, zenith, middle, horizon, glow, hills, cloud, cloud shade | sun colour, power | sky light, bounce, power | fill, power | glow amount, stars
+  [5.25, '#141c40', '#41396a', '#93606f', '#ff9d78', '#3a3354', '#a0708c', '#3b3560', '#ff9a6a', 0, '#6b78b4', '#4a3c48', 2.2, '#9a96c8', .8, .7, .75],
+  [6.4, '#4263a0', '#c4929a', '#ffbd86', '#ffe3a8', '#7d6480', '#ffd2b4', '#a5809c', '#ffaf72', 4.2, '#97a8da', '#8f6846', 2.0, '#ffd2b4', 1.3, 1, 0],
+  [8.5, '#3f7cc4', '#a2c8e2', '#f8e4c0', '#fff3d2', '#8fa3b8', '#ffffff', '#c2cfdc', '#ffe0b0', 3.7, '#a9c8ee', '#a07c4a', 1.75, '#ffe9cf', .95, .6, 0],
+  [12.5, '#2c6fc0', '#7db4e2', '#e2ecea', '#ffffff', '#8caac4', '#ffffff', '#c3d2e2', '#fff3de', 3.5, '#b4d2f4', '#a4804a', 1.75, '#ffffff', .85, .35, 0],
+  [15.8, '#3a78bd', '#9cc2da', '#f8e0b0', '#fff0c4', '#8b9db0', '#fff8ea', '#c0c4cc', '#ffe0a8', 3.9, '#a9c6ea', '#a47a42', 1.8, '#ffe4c2', 1.1, .7, 0],
+  [17.5, '#41669f', '#d8a98f', '#fdbb6b', '#ffdb8c', '#8a7086', '#ffe0ae', '#b98a90', '#ffb562', 7.2, '#a3b2de', '#a87a42', 1.9, '#ffd6b0', 1.7, 1, 0],
+  [18.5, '#2f3d78', '#bd6a7e', '#ff8a4c', '#ffd684', '#5c4568', '#ff9e78', '#73507c', '#ff8444', 4.6, '#8f96cc', '#83553c', 1.9, '#ffbd9e', 1.4, 1, .05],
+  [19.3, '#151c43', '#50407a', '#c76a60', '#ff9c6c', '#2f2848', '#8d5878', '#332d58', '#ff6a40', 0, '#6c76b6', '#4c3c4a', 2.2, '#a496cc', .85, .8, .6],
+  [20.2, '#050a1e', '#101b3d', '#26355f', '#b5c8f2', '#121a34', '#33416a', '#141d3c', '#a9c0ff', 2.6, '#4c62ac', '#262e44', 1.7, '#8aa2e8', .85, .55, 1],
+  [21, '#040818', '#0c1634', '#202e57', '#b5c8f2', '#0f1730', '#2c3a62', '#111935', '#a9c0ff', 2.8, '#475ca6', '#242c42', 1.65, '#8aa2e8', .8, .5, 1] ];
+const screen = h => { const n = parseInt(h.slice(1), 16); return new V3((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
+const KEYS = DAY.map(k => k.map((v, i) => typeof v !== 'string' ? v : i < 8 ? screen(v) : new T.Color(v)));
+function setHour(h) {
+  let i = 0;
+  while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = smooth(a[0], b[0], h);
+  [U.uZen, U.uMid, U.uHor, U.uGlow, U.uHill, U.uCloud, U.uShade].forEach((u, k) => u.value.lerpVectors(a[k + 1], b[k + 1], t));
+  sun.color.lerpColors(a[8], b[8], t);
+  sun.intensity = lerp(a[9], b[9], t);
+  air.color.lerpColors(a[10], b[10], t);
+  air.groundColor.lerpColors(a[11], b[11], t);
+  air.intensity = lerp(a[12], b[12], t);
+  fill.color.lerpColors(a[13], b[13], t);
+  fill.intensity = lerp(a[14], b[14], t);
+  U.uGlowAmt.value = lerp(a[15], b[15], t);
+  U.uStars.value = lerp(a[16], b[16], t);
+  const night = h > 19.3, u = night ? .5 : (h - 5.8) / 13.2,
+    up = night ? .185 : Math.max(.015, 1.19 * Math.pow(Math.max(0, Math.sin(Math.PI * clamp(u))), 1.9)),
+    az = night ? .33 : lerp(-1.08, .52, u); // sun by day, moon by night
+  U.uSun.value.set(Math.sin(az) * Math.cos(up), Math.sin(up), -Math.cos(az) * Math.cos(up));
+  U.uDisc.value = night ? smooth(19.4, 20, h) : smooth(5.6, 6.1, h) * (1 - smooth(18.75, 19.1, h));
+  U.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
+  renderer.toneMappingExposure = 1;
+}
+
+/* ---- Dust at her heels, specks in the light, birds far off ---- */
+const DUST = 72, puff = { p: new Float32Array(DUST * 3), born: new Float32Array(DUST).fill(-99), v: new Float32Array(DUST * 3), next: 0 };
+const dustGeo = new T.BufferGeometry();
+dustGeo.setAttribute('position', new T.BufferAttribute(puff.p, 3));
+dustGeo.setAttribute('aBorn', new T.BufferAttribute(puff.born, 1));
+dustGeo.setAttribute('aVel', new T.BufferAttribute(puff.v, 3));
+const uScale = { value: 500 };
+const dust = new T.Points(dustGeo, new T.ShaderMaterial({ name: 'dust', transparent: true, depthWrite: false, uniforms: { ...U, uScale },
+  vertexShader: EASE + `attribute float aBorn;attribute vec3 aVel;uniform float uTime,uScale,uTravel;varying float vA;void main(){
+      float a=uTime-aBorn,k=1.-exp(-a*2.2);vA=ease(0.,.12,a)*(1.-ease(.3,1.7,a));
+      vec3 p=position-vec3(uTravel,0.,0.)+aVel*k*.45+vec3(0.,a*.05,0.);vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;
+      gl_PointSize=a>1.8||a<0.?0.:uScale*(.16+.62*k)/-m.z;}`,
+  fragmentShader: EASE + `uniform vec3 uHor,uMid;varying float vA;void main(){float r=length(gl_PointCoord-.5);
+      gl_FragColor=vec4(mix(uHor,vec3(.80,.66,.48)*(.35+.65*length(uHor)/1.6),.45),vA*.30*ease(.5,.0,r));}` }));
+dust.frustumCulled = false;
+dust.renderOrder = 8;
+scene.add(dust);
+{
+  const n = 220, r = random(2), p = new Float32Array(n * 3);
+  for (let i = 0; i < p.length; i++) p[i] = r();
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(p, 3));
+  const m = new T.Points(g, new T.ShaderMaterial({ name: 'motes', transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, uScale, uFocus: focus },
+    vertexShader: EASE + `uniform float uTime,uScale,uTravel;uniform vec2 uFocus;uniform vec3 uSun;varying float vA;void main(){vec3 q=position*vec3(20.,3.4,20.);
+        q.xz=mod(q.xz-vec2(uTravel+uTime*.25,uTime*.1)-uFocus,20.)-10.+uFocus;q.y+=.15+.35*sin(uTime*.6+position.x*40.);
+        q.x+=.4*sin(uTime*.45+position.z*30.);vec4 m=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;
+        gl_PointSize=min(9.,uScale*.012/-m.z);float b=max(dot(normalize(q-cameraPosition),uSun),0.);
+        vA=(.08+.9*b*b*b)*(.5+.5*sin(uTime*1.7+position.y*50.))*ease(.6,2.,-m.z)*(1.-ease(7.5,10.,length(q.xz-uFocus)));}`,
+    fragmentShader: EASE + `uniform vec3 uGlow;uniform float uGlowAmt;varying float vA;void main(){
+        gl_FragColor=vec4(uGlow,vA*uGlowAmt*.75*ease(.5,.1,length(gl_PointCoord-.5)));}` }));
+  m.frustumCulled = false;
+  m.renderOrder = 9;
+  scene.add(m);
+}
+{
+  const s = [], a = [], r = random(31);
+  for (let i = 0; i < 11; i++) {
+    const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1, x = -row * 3.4 + r(), z = side * row * 2.6 + r() * 1.2, y = r() * 1.6, f = r() * 6.28;
+    for (const w of [-1, 1]) for (const [px, pz] of [[.45, 0], [-.35, 0], [-.25, 1], [.45, 0], [-.25, 1], [.18, 1]]) {
+      s.push(px, 0, pz * w);
+      a.push(x, y, z, f);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(s, 3));
+  g.setAttribute('aBird', new T.Float32BufferAttribute(a, 4));
+  const m = new T.Mesh(g, new T.ShaderMaterial({ name: 'birds', side: T.DoubleSide, uniforms: U, vertexShader: `attribute vec4 aBird;uniform float uTime;varying vec3 vP;void main(){
+      float w=abs(position.z),b=sin(uTime*5.2+aBird.w)*(.55+.45*sin(uTime*.7+aBird.w));
+      vec3 p=vec3(position.x,w*b*1.1+.2*w,position.z*1.5*(1.-.18*abs(b)))+aBird.xyz;p.y+=.7*sin(uTime*.5+aBird.w);
+      float lap=mod(uTime*5.5+120.,420.)-210.;p+=vec3(lap,24.+4.*sin(uTime*.05),-118.);vP=p;
+      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader: GLSL + 'uniform vec3 uHill;varying vec3 vP;void main(){gl_FragColor=vec4(mix(uHill*.45,skyTint(normalize(vP-cameraPosition)),.28),1.);}' }));
+  m.frustumCulled = false;
+  scene.add(m);
+}
+function kick(x, y, z, n) {
+  const r = Math.random;
+  for (let i = 0; i < n; i++) {
+    const k = puff.next = (puff.next + 1) % DUST;
+    puff.p.set([x + (r() - .5) * .16, y + .03, z + (r() - .5) * .16], k * 3);
+    puff.v.set([(r() - .7) * 1.1, .15 + r() * .6, (r() - .5) * 1.0], k * 3);
+    puff.born[k] = clock.t + r() * .05;
+  }
+  for (const a of ['position', 'aBorn', 'aVel']) dustGeo.attributes[a].needsUpdate = true;
+}
+
+/* ================= Camera ================= */
+const VIEWS = { // turn: degrees from straight side-on (+ is ahead of her); tall/wide: metres that must fit
+  stroll: { at: [.42, 2.28, 0], turn: -9, up: 1.5, tall: 5.0, wide: 5.2, fov: 32 }, grass: { at: [.55, 2.2, 0], turn: 46, up: -10.5, tall: 5.7, wide: 4.4, fov: 46 },
+  face: { at: null, turn: 38, up: -3, tall: 1.2, wide: 1.4, fov: 26 }, follow: { at: [.75, 2.35, 0], turn: -62, up: 5, tall: 6.0, wide: 4.6, fov: 40 } };
+const cam = { view: 'stroll', turn: -9, up: 1.5, dist: 10, fov: 32, at: new V3(.42, 2.28, 0), addTurn: 0, addUp: 0, zoom: 1, touched: -99 },
+  headAt = new V3(...J.head);
+function aim(dt, snap) {
+  const v = VIEWS[cam.view], k = snap ? 1 : 1 - Math.exp(-dt * 2.6), half = Math.tan(v.fov * Math.PI / 360),
+    a = camera.aspect, want = v.at ? new V3(...v.at) : new V3(headAt.x + .13, headAt.y - .04, headAt.z);
+  const idle = smooth(1.5, 6, clock.t - cam.touched), drift = cam.view === 'face' ? 5 : 4;
+  cam.at.lerp(want, cam.view === 'face' && !snap ? 1 - Math.exp(-dt * 5) : k);
+  cam.fov = lerp(cam.fov, v.fov, k);
+  cam.dist = lerp(cam.dist, Math.max(v.tall / (2 * half * room), v.wide / (2 * half * a)) * cam.zoom, k);
+  cam.turn = lerp(cam.turn, v.turn + cam.addTurn + idle * drift * Math.sin(clock.t * .11), k);
+  cam.up = lerp(cam.up, clamp(v.up + cam.addUp + idle * .9 * Math.sin(clock.t * .17), -16, 68), k);
+  const t = cam.turn * Math.PI / 180, u = cam.up * Math.PI / 180, p = camera.position;
+  p.set(Math.sin(t) * Math.cos(u), Math.sin(u), Math.cos(t) * Math.cos(u)).multiplyScalar(cam.dist).add(cam.at);
+  p.y = Math.max(p.y, ground(clock.travel + p.x, p.z) + .42);
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(cam.at);
+  camera.updateMatrixWorld();
+}
+const pointers = new Map();
+let pinch = 0, moved = 0;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = pointers.size > 1 ? 99 : 0;
+  pinch = 0;
+});
+canvas.addEventListener('pointermove', e => {
+  const was = pointers.get(e.pointerId);
+  if (!was) return;
+  const dx = e.clientX - was[0], dy = e.clientY - was[1];
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (moved < 6) return;
+  cam.touched = clock.t;
+  hush();
+  if (pointers.size > 1) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) cam.zoom = clamp(cam.zoom * pinch / d, .4, 2.4);
+    pinch = d;
+  } else { cam.addTurn -= dx * .32; cam.addUp = clamp(cam.addUp + dy * .22, -20, 66); }
+});
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => {
+  if (!pointers.delete(e.pointerId)) return;
+  if (n === 'pointerup' && moved < 6) {
+    const b = canvas.getBoundingClientRect();
+    if (onGiraffe((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2)) hello();
+  }
+  pinch = 0;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cam.touched = clock.t;
+  cam.zoom = clamp(cam.zoom * Math.exp(clamp(e.deltaY, -90, 90) * .0022), .4, 2.4);
+  hush();
+}, { passive: false });
+canvas.addEventListener('keydown', e => {
+  const k = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key];
+  if (k) {
+    cam.addTurn += k[0];
+    cam.addUp = clamp(cam.addUp + k[1], -20, 66);
+  } else if (e.key === '+' || e.key === '=') cam.zoom = clamp(cam.zoom * .9, .4, 2.4); else if (e.key === '-') cam.zoom = clamp(cam.zoom / .9, .4, 2.4); else if (e.key === 'Enter') hello(); else return;
+  e.preventDefault();
+  cam.touched = clock.t;
+  hush();
+});
+function onGiraffe(x, y) { // near any of her bones on screen?
+  const v = new V3(),
+    hit = (n, r) => {
+      v.setFromMatrixPosition(bone[n].matrixWorld);
+      const d = v.distanceTo(camera.position);
+      v.project(camera);
+      return Math.hypot((v.x - x) * camera.aspect, v.y - y) < r / (d * Math.tan(camera.fov * Math.PI / 360));
+    };
+  return hit('head', .42) || hit('chest', .75) || hit('pelvis', .6) || ['neck1', 'neck2', 'neck3', 'neck4', 'neck5'].some(n => hit(n, .36)) || ['FR1', 'FR2', 'FL1', 'FL2', 'HR1', 'HR2', 'HL1', 'HL2'].some(n => hit(n, .3));
+}
+
+/* ================= Moods ================= */
+const clock = { t: 0, travel: 40, phase: .3, run: true, last: 0 },
+  look = { yaw: 0, lift: 0, nod: 0, roll: 0, swish: 0 },
+  mind = { hello: -99, glance: 14, blink: 2, ear: 1.5, swish: 5, chew: 0, hop: 3, hops: 0, from: -.1, to: -.1, planted: {} };
+function hello() { mind.hello = clock.t; mind.ear = clock.t + .35; hush(); }
+function hush() { note.classList.add('off'); }
+function live(dt) {
+  const t = clock.t, since = t - mind.hello, greeting = since < 3.4, r = Math.random;
+  if (t > mind.glance + 2.6) mind.glance = t + 13 + r() * 14;
+  const looking = greeting || t > mind.glance;
+  const dx = camera.position.x - giraffe.position.x - J.head[0], dz = camera.position.z,
+    dy = camera.position.y - J.head[1], yaw = clamp(Math.atan2(-dz, dx), -1.75, 1.75),
+    ease = 1 - Math.exp(-dt * (looking ? 3.4 : 2.1));
+  look.yaw += ((looking ? yaw : .10 * Math.sin(t * .23)) - look.yaw) * ease;
+  look.nod += ((looking ? clamp(.30 + Math.atan2(dy, Math.hypot(dx, dz)), -.35, .5) : .03 * Math.sin(t * .31)) - look.nod) * ease;
+  look.roll += ((greeting ? .20 * Math.sin(clamp(since / 3.4) * Math.PI) * Math.sign(yaw) : 0) - look.roll) * ease;
+  if (t > mind.swish) { mind.swishAt = t; mind.swish = t + 4 + r() * 7; }
+  look.swish = mind.swishAt ? Math.exp(-((t - mind.swishAt - .7) ** 2) * 4) : 0;
+  if (t > mind.ear) { ears[r() < .5 ? 0 : 1].userData.flick = t; mind.ear = t + 1.2 + r() * 4; }
+  for (const e of ears) {
+    const s = e.userData.side, a = t - e.userData.flick, f = a < .7 ? Math.sin(a * 26) * Math.exp(-a * 6) : 0, perk = greeting ? 1 : looking ? .6 : 0;
+    e.rotation.set(s * (1.18 - .22 * perk + .05 * Math.sin(t * .9 + s) + f * .4), s * (.25 + .55 * perk + f * .5), .38 - .3 * perk);
+  }
+  if (t > mind.blink) mind.blink = t + 2.2 + r() * 4.5;
+  const left = mind.blink - t,
+    shut = Math.max(left < .2 ? Math.sin(left / .2 * Math.PI) : 0, greeting && since > 2.5 && since < 2.95 ? Math.sin((since - 2.5) / .45 * Math.PI) : 0);
+  for (const l of lids) l.rotation.x = lerp(-.52, .92, shut);
+  const out = greeting ? smooth(.75, 1.05, since) * (1 - smooth(1.95, 2.25, since)) : 0;
+  blep.visible = out > .01;
+  blep.scale.set(Math.max(out, .01) * (1 + .10 * Math.sin(since * 16)), out, 1);
+  blep.rotation.z = -.05 - .12 * Math.sin(since * 8);
+  const chew = (.5 + .5 * smooth(-.2, .3, Math.sin(t * .37))) * (1 - out);
+  bone.jaw.rotation.set(0, .055 * chew * Math.sin(t * 6.2), -.028 * chew * (1 + Math.cos(t * 6.2)) - .20 * out);
+  if (t > mind.hop) {
+    mind.from = mind.to;
+    mind.to = clamp(mind.to + (r() - .5) * .42, -.42, .22);
+    mind.hopAt = t;
+    mind.hop = t + (r() < .5 ? .5 : 1.6 + r() * 4);
+  }
+  const h = clamp((t - (mind.hopAt || -9)) / .26), bx = lerp(mind.from, mind.to, h);
+  let by = 2.95;
+  for (let i = 0; i < 9; i++) by -= clay(bx, by, 0) * .9;
+  bird.position.set(bx - J.chest[0], by - J.chest[1] + .07 * Math.sin(Math.PI * h), 0);
+  bird.rotation.set(0, mind.to < mind.from ? 2.7 : .35, .10 * Math.sin(t * 2.3) - (Math.sin(t * .8) > .55 ? .35 * Math.abs(Math.sin(t * 9)) : 0));
+}
+
+/* ================= Every frame ================= */
+let pr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), room = 1;
+function size() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const bar = $('bar').offsetHeight + 20;
+  room = clamp(1 - (bar + 26) / h, .5, 1);
+  camera.setViewOffset(w, h, 0, bar / 2 - 8, w, h);
+  uScale.value = h * pr;
+}
+function draw(dt, real, snap) { // dt moves her, real moves the camera, which still works while paused
+  walk(clock.phase, clock.t, clock.travel, look);
+  live(dt);
+  giraffe.position.y = ground(clock.travel, 0);
+  giraffe.updateMatrixWorld(true);
+  headAt.setFromMatrixPosition(bone.head.matrixWorld);
+  for (const L of LEGS) {
+    const down = fract(clock.phase - L.at) < (L.front ? DUTY_FRONT : DUTY_HIND), b = bone[L.n + 3].matrixWorld.elements;
+    if (down && mind.planted[L.n] === false) kick(b[12] + clock.travel + .06, b[13] - .24, b[14], 7);
+    mind.planted[L.n] = down;
+  }
+  aim(real, snap);
+  const x = -camera.position.x * .28 + cam.at.x, z = camera.position.z;
+  focus.value.set(lerp(cam.at.x, camera.position.x, .35), lerp(0, z, .35));
+  for (const s of scenery) for (const m of s.meshes) {
+    const a = m.instanceMatrix.array;
+    s.spots.forEach((p, i) => { a[i * 16 + 12] = wrap(p[0] - clock.travel + LAP / 2, LAP) - LAP / 2; });
+    m.instanceMatrix.needsUpdate = true;
+  }
+  sun.target.position.set(1, 1, -1);
+  sun.position.copy(U.uSun.value).multiplyScalar(60).add(sun.target.position);
+  fill.position.set(camera.position.x, camera.position.y + 5, camera.position.z);
+  U.uTime.value = clock.t;
+  U.uTravel.value = clock.travel;
+  camera.fov = cam.fov;
+  renderer.render(scene, camera);
+}
+function frame(now) {
+  requestAnimationFrame(frame); const real = (now - clock.last) / 1000 || 0, dt = clamp(real, 0, .05); clock.last = now;
+  const awake = clock.run || clock.t - mind.hello < 3.6;
+  if (awake) clock.t += dt;
+  if (clock.run) { clock.travel = wrap(clock.travel + SPEED * dt, LAP); clock.phase = fract(clock.phase + dt / PERIOD); }
+  draw(awake ? dt : 0, dt);
+  adapt(real, now);
+}
+// Keep it smooth by drawing fewer pixels, but undo that if it bought nothing (a phone in low-power mode runs at 30 regardless).
+const pace = { avg: 0, was: 0, old: pr, wait: 4000, done: false };
+function adapt(real, now) {
+  if (pace.done || real <= 0 || real > .2) return;
+  pace.avg = pace.avg ? lerp(pace.avg, real, .05) : real;
+  if (now < pace.wait) return;
+  if (pace.was) {
+    if (pace.avg > pace.was * .88) { pr = pace.old; pace.done = true; size(); return; }
+    pace.was = 0;
+  }
+  if (pace.avg > .026 && pr > .7) { pace.was = pace.avg; pace.old = pr; pr = Math.max(.7, pr * .8); size(); pace.wait = now + 2500; }
+}
+const clockText = h => {
+  const m = Math.round(h * 60), H = Math.floor(m / 60);
+  return `${(H + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
+};
+$('time').addEventListener('input', e => { setHour(+e.target.value); $('hour').value = clockText(+e.target.value); });
+const play = on => { clock.run = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+$('play').addEventListener('click', () => play(!clock.run));
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => {
+  cam.view = b.dataset.view;
+  cam.addTurn = cam.addUp = 0;
+  cam.zoom = 1;
+  for (const o of document.querySelectorAll('[data-view]')) o.setAttribute('aria-pressed', o === b);
+});
+addEventListener('resize', size);
+size();
+setHour(+$('time').value);
+$('hour').value = clockText(+$('time').value);
+play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+draw(0, 0, true);
+note.textContent = 'This is Twiga. Drag to look around, tap her to say hi.';
+setTimeout(hush, 9000);
+requestAnimationFrame(t => { clock.last = t; frame(t); });
+window.savannah = { scene, camera, renderer, giraffe, bone, clock, cam, look, mind };
+}
+const start = () => setTimeout(() => {
+  try { main(); } catch (e) {
+    console.error(e);
+    note.classList.remove('off');
+    note.textContent = /webgl/i.test(e.message) ? 'This browser has WebGL turned off, so the giraffe cannot appear. Try another browser.'
+      : 'Something tripped the giraffe: ' + e.message;
+  }
+}, 30);
+if (window.THREE) start();
+else { // first CDN down: try a second one
+  const s = document.createElement('script');
+  s.src = 'https://unpkg.com/three@0.159.0/build/three.min.js';
+  s.onload = start;
+  s.onerror = () => { note.textContent = 'Three.js could not load, so Twiga is stuck backstage. Check the connection and reload.'; };
+  document.head.append(s);
+}
+}
+</script>
+</body>
+</html>
