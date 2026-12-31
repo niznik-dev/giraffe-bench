@@ -1279,6 +1279,25 @@
         "ghost": "no",
         "wanders": "no"
       }
+    },
+    "hy4-1-flash-gsqrcoiq2xxs/2026-12-31_default.html": {
+      "label": "Hy4.1-flash",
+      "where": "local",
+      "flags": [
+        "🦙"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "yes",
+        "flex": "yes",
+        "hocks": "no",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
     }
   },
   "pending": [],
