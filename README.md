@@ -87,6 +87,9 @@ for the original idea of testing models on 3D creation.
 | claude-sonnet-5-6 | max | 2026-12-21 | [2026-12-21_max.html](claude-sonnet-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 📹 |
 | claude-opus-5-6 🥇 | max | 2026-12-21 | [2026-12-21_max.html](claude-opus-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 |
 | nemotron-labs-cascade-3-30b-a3b-q80 | default | 2026-12-30 | [2026-12-30_default.html](nemotron-labs-cascade-3-30b-a3b-q80/2026-12-30_default.html) | **+3** | +🦵🦒🌅 | 🦙 🦀 |
+| nemochonk-nano-95b-a7b-udq2kxl | default | 2026-12-31 | [2026-12-31_default.html](nemochonk-nano-95b-a7b-udq2kxl/2026-12-31_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
+| nemochonk-nano-95b-a7b-udiq3xxs | default | 2026-12-31 | [2026-12-31_default.html](nemochonk-nano-95b-a7b-udiq3xxs/2026-12-31_default.html) | **+5** | +🦵🚶🤸🦒🌅 | 🦙 |
+| nemochonk-nano-95b-a7b-gsqrcoiq3s | default | 2026-12-31 | [2026-12-31_default.html](nemochonk-nano-95b-a7b-gsqrcoiq3s/2026-12-31_default.html) | **+4** | +🦵🚶🤸🦒🌅 −😱 | 🦙 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
