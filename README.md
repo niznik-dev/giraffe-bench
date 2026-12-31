@@ -86,6 +86,7 @@ for the original idea of testing models on 3D creation.
 | claude-opus-5-6 | medium | 2026-12-21 | [2026-12-21_medium.html](claude-opus-5-6/2026-12-21_medium.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 |
 | claude-sonnet-5-6 | max | 2026-12-21 | [2026-12-21_max.html](claude-sonnet-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 📹 |
 | claude-opus-5-6 🥇 | max | 2026-12-21 | [2026-12-21_max.html](claude-opus-5-6/2026-12-21_max.html) | **+6** | +🦵🚶🤸🦴🦒🌅 | 🐦 |
+| nemotron-labs-cascade-3-30b-a3b-q80 | default | 2026-12-30 | [2026-12-30_default.html](nemotron-labs-cascade-3-30b-a3b-q80/2026-12-30_default.html) | **+3** | +🦵🦒🌅 | 🦙 🦀 |
 
 🎖️ **Curator's whim:** 🥇🥈🥉 medals are awarded entirely on the curator's whim, independent of Giraffe Points.
 
@@ -153,6 +154,8 @@ Originals: [chatgpt-sol-6-1 xhigh](chatgpt-sol-6-1/2026-10-22_xhigh.wrapper.html
 🐦 **Hitchhiker.** Added an oxpecker riding on the giraffe's back, unprompted. This is categorically adorable.
 
 📹 **Oxpecker cam.** Not content with an oxpecker passenger, the page has a whole "Oxpecker cam" button for riding along behind it. It's adorable.
+
+🦀 **Crab walk.** Faces one way and travels another: the legs swing fore and aft while the whole giraffe glides sideways across the savannah.
 
 🪦 **Graveyard: Qwen 3.5 9B** (`qwen3.5:9b-mlx`). Spent three rounds of "Audit the file - there seems to be an error" assuring us the savannah was loading. The savannah is still loading.
 
