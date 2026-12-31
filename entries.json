@@ -79,6 +79,10 @@
     "📹": {
       "title": "Oxpecker cam",
       "text": "Not content with an oxpecker passenger, the page has a whole \"Oxpecker cam\" button for riding along behind it. It's adorable."
+    },
+    "🦀": {
+      "title": "Crab walk",
+      "text": "Faces one way and travels another: the legs swing fore and aft while the whole giraffe glides sideways across the savannah."
     }
   },
   "entries": {
@@ -1191,6 +1195,26 @@
         "walks": "yes",
         "flex": "yes",
         "hocks": "yes",
+        "giraffe": "yes",
+        "savannah": "yes",
+        "nightmare": "no",
+        "frontlegs": "no",
+        "ghost": "no",
+        "wanders": "no"
+      }
+    },
+    "nemotron-labs-cascade-3-30b-a3b-q80/2026-12-30_default.html": {
+      "label": "Nemotron-Labs Cascade 3 30B-A3B",
+      "where": "local",
+      "flags": [
+        "🦙",
+        "🦀"
+      ],
+      "vibes": {
+        "legs": "yes",
+        "walks": "no",
+        "flex": "no",
+        "hocks": "no",
         "giraffe": "yes",
         "savannah": "yes",
         "nightmare": "no",

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giraffe Savannah Animation</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; }
+        canvas { display: block; }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: sans-serif;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h1>Savannah Walk</h1>
+        <p>Three.js Procedural Animation</p>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+        // --- Configuration ---
+        const SAVANNAH_COLOR = 0x87CEEB; // Sky blue
+        const GRASS_COLOR = 0x4a7c3f;    // Savanna green
+        const SAVANNAH_GRASS_COLOR = 0x9acd32; // Dry grass yellow
+
+        // --- Scene Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(SAVANNAH_COLOR);
+        scene.fog = new THREE.Fog(SAVANNAH_COLOR, 20, 100);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff5e1, 1.2);
+        sunLight.position.set(50, 30, 20);
+        sunLight.castShadow = true;
+        sunLight.shadow.camera.left = -50;
+        sunLight.shadow.camera.right = 50;
+        sunLight.shadow.camera.top = 50;
+        sunLight.shadow.camera.bottom = -50;
+        scene.add(sunLight);
+
+        // --- Environment ---
+        
+        // Ground
+        const groundGeo = new THREE.PlaneGeometry(200, 200);
+        const groundMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Acacia Trees
+        function createAcaciaTree(x, z) {
+            const treeGroup = new THREE.Group();
+            
+            // Trunk
+            const trunkGeo = new THREE.CylinderGeometry(0.5, 0.8, 6, 8);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037 });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 3;
+            trunk.castShadow = true;
+            treeGroup.add(trunk);
+
+            // Flat Top Canopy
+            const leavesGeo = new THREE.ConeGeometry(6, 2, 8);
+            const leavesMat = new THREE.MeshStandardMaterial({ color: 0x3e6b23 });
+            const canopy = new THREE.Mesh(leavesGeo, leavesMat);
+            canopy.position.y = 7;
+            canopy.scale.set(1, 1, 0.6); // Flatten slightly
+            canopy.castShadow = true;
+            treeGroup.add(canopy);
+
+            treeGroup.position.set(x, 0, z);
+            scene.add(treeGroup);
+        }
+
+        // Scatter a few trees
+        createAcaciaTree(-20, -10);
+        createAcaciaTree(30, -20);
+        createAcaciaTree(-10, -40);
+        createAcaciaTree(40, 10);
+
+        // Simple Grass Tufts
+        const grassGeo = new THREE.ConeGeometry(0.1, 1, 4);
+        const grassMat = new THREE.MeshStandardMaterial({ color: SAVANNAH_GRASS_COLOR });
+
+        for(let i = 0; i < 200; i++) {
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.position.set(Math.random() * 100 - 50, 0.5, Math.random() * 100 - 50);
+            grass.rotation.y = Math.random() * Math.PI;
+            scene.add(grass);
+        }
+
+        // --- The Giraffe ---
+        function createGiraffe() {
+            const giraffeGroup = new THREE.Group();
+
+            // Materials
+            const spotsMat = new THREE.MeshStandardMaterial({ color: 0xDAA520 }); // Goldenrod
+            const hoofMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const ossiconeMat = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+
+            // Body
+            const bodyGeo = new THREE.BoxGeometry(1.5, 2, 4);
+            const body = new THREE.Mesh(bodyGeo, spotsMat);
+            body.position.y = 4;
+            body.castShadow = true;
+            giraffeGroup.add(body);
+
+            // Long Neck
+            const neckGeo = new THREE.BoxGeometry(0.8, 4, 0.8);
+            const neck = new THREE.Mesh(neckGeo, spotsMat);
+            neck.position.set(0, 6, 1.5);
+            neck.rotation.x = -0.2;
+            neck.castShadow = true;
+            giraffeGroup.add(neck);
+
+            // Head
+            const headGeo = new THREE.BoxGeometry(0.7, 0.8, 1.2);
+            const head = new THREE.Mesh(headGeo, spotsMat);
+            head.position.set(0, 8, 2);
+            head.castShadow = true;
+            giraffeGroup.add(head);
+
+            // Ossicones (The little horns)
+            const hornGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.5, 8);
+            const hornL = new THREE.Mesh(hornGeo, ossiconeMat);
+            const hornR = new THREE.Mesh(hornGeo, ossiconeMat);
+            hornL.position.set(-0.2, 8.6, 1.8);
+            hornR.position.set(0.2, 8.6, 1.8);
+            giraffeGroup.add(hornL, hornR);
+
+            // Legs (Groups to allow pivoting at the shoulder)
+            const legs = [];
+            const legPositions = [
+                { x: 0.6, z: 1 },  // Front Left
+                { x: -0.6, z: 1 }, // Front Right
+                { x: 0.6, z: -1 }, // Back Left
+                { x: -0.6, z: -1 } // Back Right
+            ];
+
+            legPositions.forEach(pos => {
+                const pivot = new THREE.Group();
+                pivot.position.set(pos.x, 3, pos.z);
+
+                const legGeo = new THREE.BoxGeometry(0.4, 3, 0.4);
+                const leg = new THREE.Mesh(legGeo, spotsMat);
+                leg.position.y = -1.5;
+                leg.castShadow = true;
+                
+                const hoofGeo = new THREE.BoxGeometry(0.5, 0.3, 0.5);
+                const hoof = new THREE.Mesh(hoofGeo, hoofMat);
+                hoof.position.y = -3;
+                
+                pivot.add(leg);
+                pivot.add(hoof);
+                giraffeGroup.add(pivot);
+                legs.push(pivot);
+            });
+
+            return { group: giraffeGroup, legs: legs, neck: neck, head: head };
+        }
+
+        const giraffe = createGiraffe();
+        giraffe.group.position.set(-10, 0, 0);
+        scene.add(giraffe.group);
+
+        // --- Animation Loop ---
+        let time = 0;
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Move giraffe forward
+            giraffe.group.position.x += 0.02;
+            if (giraffe.group.position.x > 120) {
+                giraffe.group.position.x = -20;
+            }
+
+            // Walking Animation (The "Gait")
+            // Phase offset for legs: Front-Left and Back-Right move together, then Front-Right and Back-Left
+            const speed = 0.2;
+            const legOffsets = [0, Math.PI, Math.PI, 0]; 
+            
+            giraffe.legs.forEach((leg, index) => {
+                const angle = Math.sin(time * speed + legOffsets[index]) * 0.4;
+                leg.rotation.x = angle;
+            });
+
+            // Subtle head bobbing
+            giraffe.head.position.y = 8 + Math.sin(time * speed * 2) * 0.1;
+            giraffe.neck.rotation.x = -0.2 + Math.sin(time * speed) * 0.05;
+
+            camera.position.x = giraffe.group.position.x - 15;
+            camera.position.y = 5;
+            camera.position.z = 10;
+            camera.lookAt(giraffe.group.position.x, 4, 0);
+
+            time += 0.016;
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle Window Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
